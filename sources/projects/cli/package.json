@@ -23,6 +23,7 @@
     "build": "webpack --mode production --config webpack.prod.js",
     "watch": "webpack --mode development --config webpack.config.js --watch",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -44,23 +45,9 @@
     "os-locale": "^6.0.2"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
     "@types/figlet": "^1.5.6",
     "@types/inquirer": "^9.0.3",
-    "@types/node": "18.x",
-    "copy-webpack-plugin": "^12.0.2",
-    "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.7",
-    "globals": "^17.13.0",
-    "prettier": "^3.9.10",
     "terser-webpack-plugin": "^5.6.1",
-    "ts-loader": "^9.5.1",
-    "typescript": "^5.6.3",
-    "typescript-eslint": "^8.72.1",
-    "vitest": "^2.1.9",
-    "webpack": "^5.96.1",
-    "webpack-cli": "^5.1.4",
     "webpack-merge": "^5.10.0"
   }
 }

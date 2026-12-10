@@ -5,7 +5,7 @@ This cli contains all commands needed by zxide vscode extension for management r
 
 ## Compile
 
-if is modified the cli, you can compile it with the following command:
+Run `pnpm install` once from `sources/` (pnpm workspace). If the cli is modified, compile it from `sources/projects/cli` with the following command:
 
 ```bash
 pnpm build

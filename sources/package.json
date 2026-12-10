@@ -1,0 +1,40 @@
+{
+  "name": "zx-ide-workspace",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "prepare": "git config --local core.hooksPath .husky || exit 0",
+    "build:web": "pnpm --filter zx-ide-web-client build",
+    "build:cli": "pnpm --filter zx-ide-cli build",
+    "compile:extension": "pnpm --filter zxide compile",
+    "build": "pnpm build:web && pnpm build:cli && pnpm compile:extension",
+    "package": "pnpm --filter zxide package",
+    "watch": "pnpm -r --parallel run watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:extension-host": "pnpm --filter zxide test",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "format": "pnpm -r run format && prettier --write projects/shared tsconfig.base.json eslint.config.base.mjs vitest.workspace.mjs",
+    "format:check": "pnpm -r run format:check && prettier --check projects/shared tsconfig.base.json eslint.config.base.mjs vitest.workspace.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "18.x",
+    "copy-webpack-plugin": "^12.0.2",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.13.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2",
+    "prettier": "^3.9.10",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.72.1",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.9",
+    "webpack": "^5.96.1",
+    "webpack-cli": "^5.1.4"
+  }
+}

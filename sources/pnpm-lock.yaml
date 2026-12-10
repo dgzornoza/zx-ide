@@ -166,6 +166,27 @@ importers:
 
   .:
     devDependencies:
+      '@eslint/js':
+        specifier: ^9.39.5
+        version: 9.39.5
+      '@types/node':
+        specifier: 18.x
+        version: 18.19.130
+      copy-webpack-plugin:
+        specifier: ^12.0.2
+        version: 12.0.2(webpack@5.112.2)
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(jiti@1.21.7)(supports-color@8.1.1)
+      eslint-config-prettier:
+        specifier: ^10.1.8
+        version: 10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))
+      eslint-plugin-prettier:
+        specifier: ^5.5.7
+        version: 5.5.7(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1)))(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(prettier@3.9.10)
+      globals:
+        specifier: ^17.13.0
+        version: 17.13.0
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -175,6 +196,27 @@ importers:
       prettier:
         specifier: ^3.9.10
         version: 3.9.10
+      ts-loader:
+        specifier: ^9.5.1
+        version: 9.6.2(typescript@5.9.3)(webpack@5.112.2)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.72.1
+        version: 8.72.1(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
+      vite:
+        specifier: ^5.4.10
+        version: 5.4.21(@types/node@18.19.130)(terser@5.51.2)
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@18.19.130)(jsdom@25.0.1(supports-color@8.1.1))(supports-color@8.1.1)(terser@5.51.2)
+      webpack:
+        specifier: ^5.96.1
+        version: 5.112.2(esbuild@0.21.5)(postcss@8.5.32)(webpack-cli@5.1.4)
+      webpack-cli:
+        specifier: ^5.1.4
+        version: 5.1.4(webpack@5.112.2)
 
   projects/cli:
     dependencies:
@@ -194,57 +236,15 @@ importers:
         specifier: ^6.0.2
         version: 6.0.2
     devDependencies:
-      '@eslint/js':
-        specifier: ^9.39.5
-        version: 9.39.5
       '@types/figlet':
         specifier: ^1.5.6
         version: 1.7.0
       '@types/inquirer':
         specifier: ^9.0.3
         version: 9.0.10
-      '@types/node':
-        specifier: 18.x
-        version: 18.19.130
-      copy-webpack-plugin:
-        specifier: ^12.0.2
-        version: 12.0.2(webpack@5.112.2)
-      eslint:
-        specifier: ^9.39.5
-        version: 9.39.5(jiti@1.21.7)(supports-color@8.1.1)
-      eslint-config-prettier:
-        specifier: ^10.1.8
-        version: 10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))
-      eslint-plugin-prettier:
-        specifier: ^5.5.7
-        version: 5.5.7(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1)))(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(prettier@3.9.10)
-      globals:
-        specifier: ^17.13.0
-        version: 17.13.0
-      prettier:
-        specifier: ^3.9.10
-        version: 3.9.10
       terser-webpack-plugin:
         specifier: ^5.6.1
         version: 5.6.1(esbuild@0.21.5)(postcss@8.5.32)(webpack@5.112.2)
-      ts-loader:
-        specifier: ^9.5.1
-        version: 9.6.2(typescript@5.9.3)(webpack@5.112.2)
-      typescript:
-        specifier: ^5.6.3
-        version: 5.9.3
-      typescript-eslint:
-        specifier: ^8.72.1
-        version: 8.72.1(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@18.19.130)(jsdom@25.0.1(supports-color@8.1.1))(supports-color@8.1.1)(terser@5.51.2)
-      webpack:
-        specifier: ^5.96.1
-        version: 5.112.2(esbuild@0.21.5)(postcss@8.5.32)(webpack-cli@5.1.4)
-      webpack-cli:
-        specifier: ^5.1.4
-        version: 5.1.4(webpack@5.112.2)
       webpack-merge:
         specifier: ^5.10.0
         version: 5.10.0
@@ -264,72 +264,27 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
     devDependencies:
-      '@eslint/js':
-        specifier: ^9.39.5
-        version: 9.39.5
       '@types/glob':
         specifier: ^8.1.0
         version: 8.1.0
       '@types/mocha':
         specifier: ^10.0.1
         version: 10.0.10
-      '@types/node':
-        specifier: 18.x
-        version: 18.19.130
       '@types/vscode':
         specifier: ^1.95.0
         version: 1.140.0
       '@vscode/test-electron':
         specifier: ^2.4.1
         version: 2.5.2(supports-color@8.1.1)
-      copy-webpack-plugin:
-        specifier: ^12.0.2
-        version: 12.0.2(webpack@5.112.2)
-      eslint:
-        specifier: ^9.39.5
-        version: 9.39.5(jiti@1.21.7)(supports-color@8.1.1)
-      eslint-config-prettier:
-        specifier: ^10.1.8
-        version: 10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))
-      eslint-plugin-prettier:
-        specifier: ^5.5.7
-        version: 5.5.7(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1)))(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(prettier@3.9.10)
       glob:
         specifier: ^8.1.0
         version: 8.1.0
-      globals:
-        specifier: ^17.13.0
-        version: 17.13.0
       mocha:
         specifier: ^10.2.0
         version: 10.8.2
-      prettier:
-        specifier: ^3.9.10
-        version: 3.9.10
-      ts-loader:
-        specifier: ^9.5.1
-        version: 9.6.2(typescript@5.9.3)(webpack@5.112.2)
-      typescript:
-        specifier: ^5.6.3
-        version: 5.9.3
-      typescript-eslint:
-        specifier: ^8.72.1
-        version: 8.72.1(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
-      vite:
-        specifier: ^5.4.10
-        version: 5.4.21(@types/node@18.19.130)(terser@5.51.2)
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@18.19.130)(jsdom@25.0.1(supports-color@8.1.1))(supports-color@8.1.1)(terser@5.51.2)
       vscode-nls-dev:
         specifier: ^4.0.4
         version: 4.0.4
-      webpack:
-        specifier: ^5.96.1
-        version: 5.112.2(esbuild@0.21.5)(postcss@8.5.32)(webpack-cli@5.1.4)
-      webpack-cli:
-        specifier: ^5.1.4
-        version: 5.1.4(webpack@5.112.2)
 
   projects/web-client:
     dependencies:
@@ -340,9 +295,6 @@ importers:
         specifier: ^9.14.1
         version: 9.14.5(vue@3.5.44(typescript@5.9.3))
     devDependencies:
-      '@eslint/js':
-        specifier: ^9.39.5
-        version: 9.39.5
       '@vitejs/plugin-vue':
         specifier: ^5.1.4
         version: 5.2.4(vite@5.4.21(@types/node@18.19.130)(terser@5.51.2))(vue@3.5.44(typescript@5.9.3))
@@ -352,45 +304,18 @@ importers:
       autoprefixer:
         specifier: ^10.4.20
         version: 10.6.2(postcss@8.5.32)
-      eslint:
-        specifier: ^9.39.5
-        version: 9.39.5(jiti@1.21.7)(supports-color@8.1.1)
-      eslint-config-prettier:
-        specifier: ^10.1.8
-        version: 10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))
-      eslint-plugin-prettier:
-        specifier: ^5.5.7
-        version: 5.5.7(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1)))(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(prettier@3.9.10)
       eslint-plugin-vue:
         specifier: ^10.12.0
         version: 10.12.0(@typescript-eslint/parser@8.72.1(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3))(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(vue-eslint-parser@10.4.1(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1))
-      globals:
-        specifier: ^17.13.0
-        version: 17.13.0
       jsdom:
         specifier: ^25.0.1
         version: 25.0.1(supports-color@8.1.1)
       postcss:
         specifier: ^8.4.47
         version: 8.5.32
-      prettier:
-        specifier: ^3.9.10
-        version: 3.9.10
       tailwindcss:
         specifier: ^3.4.14
         version: 3.4.19(yaml@2.9.1)
-      typescript:
-        specifier: ^5.6.3
-        version: 5.9.3
-      typescript-eslint:
-        specifier: ^8.72.1
-        version: 8.72.1(eslint@9.39.5(jiti@1.21.7)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
-      vite:
-        specifier: ^5.4.8
-        version: 5.4.21(@types/node@18.19.130)(terser@5.51.2)
-      vitest:
-        specifier: ^2.1.8
-        version: 2.1.9(@types/node@18.19.130)(jsdom@25.0.1(supports-color@8.1.1))(supports-color@8.1.1)(terser@5.51.2)
       vue-tsc:
         specifier: ^2.1.6
         version: 2.2.12(typescript@5.9.3)

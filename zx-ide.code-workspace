@@ -6,19 +6,19 @@
         },
         {
             "name": "shared",
-            "path": "projects/shared"
+            "path": "sources/projects/shared"
         },
         {
             "name": "vscode-extension",
-            "path": "projects/vscode-extension"
+            "path": "sources/projects/vscode-extension"
         },
         {
             "name": "cli",
-            "path": "projects/cli"
+            "path": "sources/projects/cli"
         },
         {
             "name": "web-client",
-            "path": "projects/web-client"
+            "path": "sources/projects/web-client"
         }
     ],
     "extensions": {
@@ -65,7 +65,7 @@
             "zx-ide.code-workspace": false,
             "assets": true,
             "scripts": false,
-            "projects": true,
+            "sources/projects": true,
         },
         "files.watcherExclude": {
             "**/dist/**": true,
@@ -78,7 +78,7 @@
             "**/dist/**": true,
             "**/out/**": true,
             "**/node_modules/**": true,
-            "./projects/vscode-extension/media/*": true,
+            "./sources/projects/vscode-extension/media/*": true,
         },
     }
 }

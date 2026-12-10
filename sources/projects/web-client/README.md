@@ -2,7 +2,7 @@
 
 ## Installation
 
-Run `pnpm install` once from the repo root (pnpm workspace).
+Run `pnpm install` once from `sources/` (pnpm workspace).
 
 ## Commands
 

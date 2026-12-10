@@ -47,32 +47,48 @@ Refers to [Wiki](https://github.com/dgzornoza/zx-ide/wiki) for more information.
 
 This repository is a multi-project workspace. There are three sub-projects:
 
-- `projects/web-client` — Vue 3 + Vite frontend that runs inside the VS Code webviews.
-- `projects/cli` — Node CLI used by the extension to scaffold new Z80 projects.
-- `projects/vscode-extension` — The VS Code extension that ties everything together.
+- `sources/projects/web-client` — Vue 3 + Vite frontend that runs inside the VS Code webviews.
+- `sources/projects/cli` — Node CLI used by the extension to scaffold new Z80 projects.
+- `sources/projects/vscode-extension` — The VS Code extension that ties everything together.
 
-A multi-root workspace file is included so you can work with all three in a single VS Code window: [zx-ide.code-workspace](zx-ide.code-workspace). All three project folders plus `projects/shared` are part of it.
+A multi-root workspace file is included so you can work with all three in a single VS Code window: [zx-ide.code-workspace](zx-ide.code-workspace). All three project folders plus `sources/projects/shared` are part of it.
 
 ### Tasks
 
-The repo is a [pnpm](https://pnpm.io) workspace (`pnpm-workspace.yaml` at the root; the pnpm version is pinned in the root `package.json` `packageManager` field). Install every project once from the repo root with `pnpm install`. Run project scripts from the project directory (`pnpm <script>`) or from the repo root with `pnpm --filter <package> <script>` (`zx-ide-web-client`, `zx-ide-cli`, `zxide`).
+The source code lives in `sources/`, apart from the repo files (docs, assets, AI governance, devcontainer). `sources/` is a [pnpm](https://pnpm.io) workspace (`sources/pnpm-workspace.yaml`; the pnpm version is pinned in the `packageManager` field of `sources/package.json`). Install every project once from `sources/` with `pnpm install`. Run project scripts from the project directory (`pnpm <script>`) or from `sources/` with `pnpm --filter <package> <script>` (`zx-ide-web-client`, `zx-ide-cli`, `zxide`).
 
-#### Web client (`projects/web-client`)
+The tooling is shared from `sources/`:
+
+- `sources/package.json` holds the devDependencies every project uses (TypeScript, ESLint, Prettier, Vitest, Vite, webpack). Each project `package.json` keeps only its runtime dependencies and its own tooling.
+- `sources/tsconfig.base.json` holds the common compiler options; each project `tsconfig.json` extends it.
+- `sources/eslint.config.base.mjs` holds the common lint rules; each project `eslint.config.mjs` calls its `defineProjectConfig`.
+- `sources/vitest.workspace.mjs` lists the projects whose unit tests `pnpm test` runs from `sources/`.
+- `sources/.prettierrc.json` is the Prettier config of every project.
+
+Workspace scripts, run from `sources/`:
+
+- `pnpm build` — builds the web client, then the CLI, then compiles the extension (`build:web`, `build:cli` and `compile:extension` run one step).
+- `pnpm package` — production bundle of the extension for the marketplace.
+- `pnpm watch` — runs the three `watch` scripts (web client, CLI and extension) in parallel, in one terminal. Each watch can still run on its own, as described below.
+- `pnpm test` / `pnpm test:watch` — unit tests (Vitest) of every project. `pnpm test:extension-host` runs the extension host tests.
+- `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm format:check` — run in every project.
+
+#### Web client (`sources/projects/web-client`)
 
 - Build (one-shot): `pnpm --filter zx-ide-web-client build`
-- Watch: `pnpm --filter zx-ide-web-client watch` — rebuilds `projects/web-client/dist/` on every save.
+- Watch: `pnpm --filter zx-ide-web-client watch` — rebuilds `sources/projects/web-client/dist/` on every save.
 - Dev server: `pnpm --filter zx-ide-web-client dev` — starts Vite's dev server with HMR; useful for browser-only work, not consumed by the extension.
 - Type check: `pnpm --filter zx-ide-web-client typecheck`
 - Tests: `pnpm --filter zx-ide-web-client test:watch` (Vitest)
 
-#### CLI (`projects/cli`)
+#### CLI (`sources/projects/cli`)
 
 - Build (production): `pnpm --filter zx-ide-cli build`
-- Watch: `pnpm --filter zx-ide-cli watch` — rebuilds `projects/cli/dist/zx-ide-cli.js` on every save (dev webpack config, with source maps).
+- Watch: `pnpm --filter zx-ide-cli watch` — rebuilds `sources/projects/cli/dist/zx-ide-cli.js` on every save (dev webpack config, with source maps).
 - Start (debug): `pnpm --filter zx-ide-cli start` — webpack dev build + `node --inspect=9229 dist/zx-ide-cli.js` for debugging.
 - Lint: `pnpm --filter zx-ide-cli lint`
 
-#### Extension (`projects/vscode-extension`)
+#### Extension (`sources/projects/vscode-extension`)
 
 - Compile (one-shot): `pnpm --filter zxide compile`
 - Watch: `pnpm --filter zxide watch` — runs `build-webview` + `build-cli` (both one-shot) and then `webpack --watch` on `src/`.
@@ -85,13 +101,13 @@ The three `pnpm watch` scripts are designed to run in parallel and stay isolated
 
 | Watch | Writes to | Extension picks it up via |
 |---|---|---|
-| `web-client` | `projects/web-client/dist/` | `CopyWebpackPlugin` pattern `{ from: '../web-client/dist', to: '../media' }` → copies into `projects/vscode-extension/media/` |
-| `cli` | `projects/cli/dist/` | `CopyWebpackPlugin` pattern `{ from: '../cli/dist' }` → copies into `projects/vscode-extension/dist/` |
-| `vscode-extension` | `projects/vscode-extension/dist/` (extension.js bundle) | direct webpack output |
+| `web-client` | `sources/projects/web-client/dist/` | `CopyWebpackPlugin` pattern `{ from: '../web-client/dist', to: '../media' }` → copies into `sources/projects/vscode-extension/media/` |
+| `cli` | `sources/projects/cli/dist/` | `CopyWebpackPlugin` pattern `{ from: '../cli/dist' }` → copies into `sources/projects/vscode-extension/dist/` |
+| `vscode-extension` | `sources/projects/vscode-extension/dist/` (extension.js bundle) | direct webpack output |
 
-In practice: open three terminals, one per project, run `pnpm watch` in each. Edits to `web-client/src/` or `cli/src/` propagate to the extension bundle automatically, edits to `extension/src/` only rebuild the extension itself. Reload the webview inside VS Code (or run `Developer: Reload Window`) to see webview-only changes.
+In practice: run `pnpm watch` from `sources/` to start the three watches in one terminal, or open three terminals, one per project, and run `pnpm watch` in each. Edits to `web-client/src/` or `cli/src/` propagate to the extension bundle automatically, edits to `extension/src/` only rebuild the extension itself. Reload the webview inside VS Code (or run `Developer: Reload Window`) to see webview-only changes.
 
-You don't have to run all three at once — only run the watch scripts for the projects you're actively editing. The extension's `pnpm watch` does a one-shot build of `web-client` and `cli` at startup, so it works standalone too.
+You don't have to run all three at once — only run the watch scripts for the projects you're actively editing (`pnpm --filter <package> watch` from `sources/`, or `pnpm watch` in the project folder). The extension's `pnpm watch` does a one-shot build of `web-client` and `cli` at startup, so it works standalone too.
 
 ### Debug
 
@@ -131,7 +147,7 @@ For the same reason, when running from a Windows host, do **not** mount the devc
 
 ## Testing
 
-Test suites are scoped per project. Run them from the project directory or use `pnpm --filter <package>` from the repo root.
+Run every unit test suite with `pnpm test` from `sources/`. Test suites are also scoped per project: run them from the project directory or use `pnpm --filter <package>` from `sources/`.
 
 ### Web client (Vitest)
 
@@ -139,7 +155,7 @@ Test suites are scoped per project. Run them from the project directory or use `
 - Watch mode: `pnpm --filter zx-ide-web-client test:watch`
 - Type check: `pnpm --filter zx-ide-web-client typecheck`
 
-Test files live in `projects/web-client/src/**/*.spec.ts` and cover the bit-packing primitives, code-generator strategies, validation paths, and the architectural invariant between plain `.asm` and compressed `.bin` outputs.
+Test files live in `sources/projects/web-client/src/**/*.spec.ts` and cover the bit-packing primitives, code-generator strategies, validation paths, and the architectural invariant between plain `.asm` and compressed `.bin` outputs.
 
 ### VS Code extension (Mocha)
 

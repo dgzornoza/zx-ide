@@ -8,18 +8,18 @@
 
 | Skill                     | Triggers                                                                                         | Path                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| `zx-ide-cli`              | anything under `projects/cli/` (wizard, generator builders, templates, placeholders)             | `.ai/skills/zx-ide-cli/SKILL.md`              |
-| `zx-ide-vscode-extension` | anything under `projects/vscode-extension/` (commands, webviews, Inversify DI, disposables, z88dk) | `.ai/skills/zx-ide-vscode-extension/SKILL.md` |
-| `zx-ide-web-client`       | anything under `projects/web-client/` (Vue webview pages, composables, code generators, bridge, i18n) | `.ai/skills/zx-ide-web-client/SKILL.md`  |
+| `zx-ide-cli`              | anything under `sources/projects/cli/` (wizard, generator builders, templates, placeholders)             | `.ai/skills/zx-ide-cli/SKILL.md`              |
+| `zx-ide-vscode-extension` | anything under `sources/projects/vscode-extension/` (commands, webviews, Inversify DI, disposables, z88dk) | `.ai/skills/zx-ide-vscode-extension/SKILL.md` |
+| `zx-ide-web-client`       | anything under `sources/projects/web-client/` (Vue webview pages, composables, code generators, bridge, i18n) | `.ai/skills/zx-ide-web-client/SKILL.md`  |
 | `vue-best-practices`      | `.vue` files, composables, Vite + Vue — always together with `zx-ide-web-client`                 | `.ai/skills/vue-best-practices/SKILL.md`      |
 
-Changes to the message DTOs in `projects/shared/` load both `zx-ide-vscode-extension` and `zx-ide-web-client`.
+Changes to the message DTOs in `sources/projects/shared/` load both `zx-ide-vscode-extension` and `zx-ide-web-client`.
 
 ## Governance Rules
 
 | Rule                                                                                                  | Applies to                                 | Path                                     |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------- |
-| TypeScript code style (English, file and identifier naming, no abbreviations, never `null`, imports, tests, comments) | `projects/**/*.ts`, `.vue`, `.mjs`, `.cjs` | `.ai/rules/gov-typescript-code-style.md` |
+| TypeScript code style (English, file and identifier naming, no abbreviations, never `null`, imports, tests, comments) | `sources/projects/**/*.ts`, `.vue`, `.mjs`, `.cjs` | `.ai/rules/gov-typescript-code-style.md` |
 | Git commit review (per-command consent, diff first, Conventional Commits, no AI attribution)          | git workflow                               | `.ai/rules/gov-git-commit-review.md`     |
 | ODD overrides (task-document archiving, review base per branch or commit, consent-only work-unit commits) | `odd/tasks/**`, `odd/archive/**`, git workflow, `gentle-ai review` | `.ai/rules/gov-odd-overrides.md`         |
 
@@ -27,8 +27,9 @@ If a skill contradicts a rule, the rule wins: fix the contradiction in the skill
 
 ## Workspace Conventions (summary)
 
-- Monorepo with three projects under `projects/`: `cli` (webpack, Node), `vscode-extension` (webpack, Inversify) and `web-client` (Vite + Vue 3, webview pages). Message DTOs shared between the extension and the web-client live in `projects/shared/`.
-- pnpm workspace (`pnpm-workspace.yaml`, pnpm version pinned in the root `package.json` `packageManager`). Run `pnpm install` once from the repo root; run project scripts from the project folder (`pnpm <script>`) or from the root with `pnpm --filter <package> <script>` (`zx-ide-cli`, `zxide`, `zx-ide-web-client`). Never use `npm`/`npx`: use `pnpm`/`pnpm dlx`.
+- Monorepo with three projects under `sources/projects/`: `cli` (webpack, Node), `vscode-extension` (webpack, Inversify) and `web-client` (Vite + Vue 3, webview pages). Message DTOs shared between the extension and the web-client live in `sources/projects/shared/`.
+- Source code lives in `sources/`, a pnpm workspace (`sources/pnpm-workspace.yaml`, pnpm version pinned in `sources/package.json` `packageManager`); the repo root keeps docs, assets, AI governance (`AGENTS.md`, `.ai/`), `.husky/`, `.devcontainer/` and `odd/`. Run `pnpm install` once from `sources/`; run project scripts from the project folder (`pnpm <script>`) or from `sources/` with `pnpm --filter <package> <script>` (`zx-ide-cli`, `zxide`, `zx-ide-web-client`). Never use `npm`/`npx`: use `pnpm`/`pnpm dlx`.
+- Shared tooling lives in `sources/`: common devDependencies in `sources/package.json`, compiler options in `tsconfig.base.json`, lint rules in `eslint.config.base.mjs` (`defineProjectConfig`), the Vitest project list in `vitest.workspace.mjs` and Prettier in `.prettierrc.json`. A project keeps only what is specific to it; a tool or rule that every project needs goes to `sources/`.
 - Specifications and change proposals live in `openspec/` (`specs/`, `changes/`, `changes/archive/`).
 - Source code, comments and developer-facing strings in English; AI governance files (`AGENTS.md`, `CLAUDE.md`, `.ai/`) in English.
 - Never use `null`; no abbreviations or single-letter names — see `.ai/rules/gov-typescript-code-style.md`.
@@ -38,13 +39,13 @@ If a skill contradicts a rule, the rule wins: fix the contradiction in the skill
 
 ## Build and Check
 
-| Project            | Package (`--filter`)  | Build          | Check                                                   |
+| Project (`sources/projects/`) | Package (`--filter`)  | Build          | Check                                                   |
 | ------------------ | ------------------- | -------------- | ------------------------------------------------------- |
-| `cli`              | `zx-ide-cli`        | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm test`           |
-| `vscode-extension` | `zxide`             | `pnpm compile` | `pnpm lint`, `pnpm format:check`, `pnpm test:unit`, `pnpm test` |
+| `cli`              | `zx-ide-cli`        | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` |
+| `vscode-extension` | `zxide`             | `pnpm compile` | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test` |
 | `web-client`       | `zx-ide-web-client` | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` |
 
-From the repo root, `pnpm lint` and `pnpm format:check` run them for every project, and `format:check` also checks `projects/shared`. Fix formatting with `pnpm format` (Prettier), never by hand; for `projects/shared`, run `pnpm exec prettier --write projects/shared` from the root. ESLint (flat config, `typescript-eslint`, `eslint-plugin-prettier`; plus `eslint-plugin-vue` in the web-client) is configured per project; Prettier has one `.prettierrc.json` at the repo root that every project uses; the pre-commit hook is described in `.ai/rules/gov-git-commit-review.md`.
+From `sources/`, `pnpm build` builds the web client, the CLI and the extension in order, `pnpm test` runs the unit tests of every project (`vitest.workspace.mjs`), and `pnpm typecheck`, `pnpm lint` and `pnpm format:check` run in every project; `format:check` also checks `projects/shared` and the shared config files. Fix formatting with `pnpm format` (Prettier), never by hand. ESLint (flat config, `typescript-eslint`, `eslint-plugin-prettier`; plus `eslint-plugin-vue` in the web-client) shares its base rules from `eslint.config.base.mjs`, and each project adds its own; Prettier has one `sources/.prettierrc.json` that every project uses; the pre-commit hook is described in `.ai/rules/gov-git-commit-review.md`.
 
 ## References
 

@@ -2,16 +2,16 @@
 name: gov-typescript-code-style
 description: "TypeScript code style for every project in the workspace: English everywhere, file naming, identifier naming, no abbreviations or single-letter names, no underscore members, never null, path aliases and import grouping, tests, comments. Project-specific conventions live in the zx-ide-* skills."
 applies_to:
-  - "projects/**/*.ts"
-  - "projects/**/*.vue"
-  - "projects/**/*.mjs"
-  - "projects/**/*.cjs"
+  - "sources/projects/**/*.ts"
+  - "sources/projects/**/*.vue"
+  - "sources/projects/**/*.mjs"
+  - "sources/projects/**/*.cjs"
 source: governance
 ---
 
 # TypeScript Code Style
 
-Workspace-wide code style for `projects/cli`, `projects/vscode-extension`, `projects/web-client`, `projects/shared` and any future project. Project-specific architecture and conventions (Vue, VS Code, CLI) live in the project skills (`.ai/skills/zx-ide-*`). **When a skill contradicts this rule, this rule wins:** fix the contradiction in the skill, do not fork the rule.
+Workspace-wide code style for `sources/projects/cli`, `sources/projects/vscode-extension`, `sources/projects/web-client`, `sources/projects/shared` and any future project. Project-specific architecture and conventions (Vue, VS Code, CLI) live in the project skills (`.ai/skills/zx-ide-*`). **When a skill contradicts this rule, this rule wins:** fix the contradiction in the skill, do not fork the rule.
 
 ---
 
@@ -102,7 +102,7 @@ The only exceptions:
 ## Rule 7 — Imports and path aliases
 
 - Use the project path aliases (`src/...`, `externalShared/...`, `@core/...`, `@z88dk/...`). Never use relative paths (`../../`) to reach outside the current folder.
-- Code shared between projects lives in `projects/shared/` and is imported through an alias, never by a relative path that climbs out of the project.
+- Code shared between projects lives in `sources/projects/shared/` and is imported through an alias, never by a relative path that climbs out of the project.
 - Group imports: external packages first, then alias imports, then relative imports within the same folder, with a blank line between groups.
 
 ---

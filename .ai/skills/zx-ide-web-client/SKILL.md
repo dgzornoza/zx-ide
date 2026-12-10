@@ -1,6 +1,6 @@
 ---
 name: zx-ide-web-client
-description: "Trigger: any change under projects/web-client (Vue 3 webview pages, components, composables, code generators, VS Code bridge, i18n, Tailwind, Vitest specs). Architecture, conventions and workflows of the zx-ide web-client. Load together with vue-best-practices."
+description: "Trigger: any change under sources/projects/web-client (Vue 3 webview pages, components, composables, code generators, VS Code bridge, i18n, Tailwind, Vitest specs). Architecture, conventions and workflows of the zx-ide web-client. Load together with vue-best-practices."
 metadata:
   author: "dgonzalez"
   version: "1.0"
@@ -10,14 +10,14 @@ metadata:
 
 ## Activation Contract
 
-Load when reading or editing anything under `projects/web-client/`, or when changing the message DTOs in `projects/shared/` that the web-client exchanges with the extension. Always load the `vue-best-practices` skill (`.ai/skills/vue-best-practices/SKILL.md`) together with this one.
+Load when reading or editing anything under `sources/projects/web-client/`, or when changing the message DTOs in `sources/projects/shared/` that the web-client exchanges with the extension. Always load the `vue-best-practices` skill (`.ai/skills/vue-best-practices/SKILL.md`) together with this one.
 
 Code style rules live in `.ai/rules/gov-typescript-code-style.md`; this skill adds the web-client architecture and the Vue-specific conventions on top of them.
 
 ## Big picture
 
 - **Vue 3 + TypeScript** frontend built with Vite. It produces webview pages embedded inside the VS Code extension.
-- The build output (`dist/`) is copied into the extension's `media/` folder by `projects/vscode-extension/scripts/sync-web-client.cjs`.
+- The build output (`dist/`) is copied into the extension's `media/` folder by `sources/projects/vscode-extension/scripts/sync-web-client.cjs`.
 - One Vite entry per page. Each page has an HTML file at the project root and a folder under `src/` with `main.ts`, `App.vue`, `composables/` and, when needed, `components/` and `models/`:
 
 | Page                  | Entry HTML                 | Main composable                                         |
@@ -44,7 +44,7 @@ Code style rules live in `.ai/rules/gov-typescript-code-style.md`; this skill ad
 
 `src/bridge/vscode.ts` creates a `VscodeBridge` that wraps `acquireVsCodeApi()`. Its `postMessage` only accepts a `WebviewToExtensionMessage`. When running outside VS Code (standalone browser) `isAvailable` is `false` and `postMessage` throws.
 
-The message contract lives in `projects/shared/bridge-messages.ts` (`ExtensionToWebviewMessage`, `WebviewToExtensionMessage`); the message DTOs live in `projects/shared/extract-graphics/extract-graphics-dtos.ts`. Import them through the `externalShared/*` alias. Every message carries a `messageType` discriminator. Add a new message to the DTOs and to the matching union first, never as an ad-hoc object literal, and add its handler on the extension side (`WebviewBaseCommand`) in the same change.
+The message contract lives in `sources/projects/shared/bridge-messages.ts` (`ExtensionToWebviewMessage`, `WebviewToExtensionMessage`); the message DTOs live in `sources/projects/shared/extract-graphics/extract-graphics-dtos.ts`. Import them through the `externalShared/*` alias. Every message carries a `messageType` discriminator. Add a new message to the DTOs and to the matching union first, never as an ad-hoc object literal, and add its handler on the extension side (`WebviewBaseCommand`) in the same change.
 
 Receive extension messages only through `subscribeToExtensionMessage(messageType, handler)` from `src/bridge/extension-messages.ts`: it owns the single `window` `message` listener and routes each message by `messageType`. Never add a `window.addEventListener('message', ...)` of your own. Subscribe in `onMounted` and call the returned unsubscribe function in `onBeforeUnmount`.
 
@@ -91,7 +91,7 @@ Send generated files only through `useGeneratedFilesWriter(tp)` (`src/shared/com
 
 ## Workflows
 
-Run every command from `projects/web-client/`:
+Run every command from `sources/projects/web-client/`:
 
 - Dev server: `pnpm dev` (Vite, standalone browser mode).
 - Build: `pnpm build` (production Vite build to `dist/`).
@@ -99,3 +99,4 @@ Run every command from `projects/web-client/`:
 - Type-check: `pnpm typecheck` (`vue-tsc --noEmit`).
 - Tests: `pnpm test` (`vitest run`), `pnpm test:watch`.
 - Lint: `pnpm lint` (ESLint with `eslint-plugin-vue`). Format: `pnpm format` / `pnpm format:check` (Prettier).
+- Config: `tsconfig.json` extends `sources/tsconfig.base.json` and `eslint.config.mjs` calls `defineProjectConfig` from `sources/eslint.config.base.mjs`; add only project-specific options there. Tooling shared by every project (TypeScript, ESLint, Prettier, Vitest, Vite, webpack) is a devDependency of `sources/package.json`; this project's `package.json` declares only its own. `pnpm test` from `sources/` runs these unit tests together with the other projects (`vitest.workspace.mjs`).
