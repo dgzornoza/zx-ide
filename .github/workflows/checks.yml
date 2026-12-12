@@ -1,7 +1,10 @@
 # Checks of the pnpm workspace in sources/: lint, format, type-check, unit tests and the web-client end-to-end tests.
 # The job runs in the official Playwright Linux image, the same one `pnpm test:docker` and
 # `pnpm test:update-screenshots` use, so the screenshot baselines are compared on the system that created them.
-# Keep the image tag equal to the @playwright/test version in sources/projects/web-client/package.json.
+# Keep the image tag equal to the @playwright/test version in sources/projects/web-client/package.json; the
+# "Playwright browsers" step fails when the image lacks the browser build the installed package needs.
+# Actions are pinned by commit SHA and the image by digest: when updating, change the image tag and digest
+# together with @playwright/test, and each action SHA together with its version comment.
 name: Checks
 
 on:
@@ -14,28 +17,47 @@ permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests share one group per branch, so a newer push cancels the older run. Every other event gets a group
+  # of its own commit: GitHub keeps only one pending run per group, so a shared group on main would drop commits.
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
     defaults:
       run:
         working-directory: sources
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           package_json_file: sources/package.json
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # Asks the installed @playwright/test which Chromium build it needs and checks the image ships it.
+      - name: Playwright browsers
+        working-directory: sources/projects/web-client
+        run: |
+          node --input-type=module -e "
+            import { existsSync } from 'node:fs';
+            import { chromium } from '@playwright/test';
+            const executablePath = chromium.executablePath();
+            if (!existsSync(executablePath)) {
+              console.log('::error::The container image has no ' + executablePath + ': update its tag and digest to the @playwright/test version.');
+              process.exit(1);
+            }
+            console.log('Chromium for @playwright/test found: ' + executablePath);
+          "
 
       - name: Lint
         run: pnpm lint
@@ -54,7 +76,7 @@ jobs:
 
       - name: Upload the Playwright report
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report
           path: |
