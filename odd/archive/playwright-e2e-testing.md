@@ -2,6 +2,7 @@
 
 Objective: adopt the testing conventions of `D:\Personal\DgZornoza.Angular.Core` (unit tests in `tests/` at the mirror path of the tested file, Playwright end-to-end specs, the same gates and README testing section), adapted to zx-ide.
 Branch: `feat/playwright-e2e-testing` (from `main`). Delivery: `ask-on-risk`. Test runners: Vitest (unit), Mocha in the VS Code extension host, Playwright (web-client end-to-end).
+Status: archived on 2026-12-12.
 
 ## Specs
 
@@ -26,8 +27,8 @@ Decisions (L3): artifacts stay in English (`gov-typescript-code-style` wins over
 | T4 | S4, S5 | inline | done, `e91f7f7` | `playwright.config.ts`, `e2e/support/`, e2e tsconfig, ESLint plugin (37 rules on `e2e/` only), Docker runner |
 | T5 | S4, S5 | inline | done, `e91f7f7` | 5 page specs + seed: Windows `pnpm test` 20 passed; `pnpm test:docker` 20 passed with 6 Linux baselines (checked visually) |
 | T6 | S6 | inline | done, `e91f7f7` | `.mcp.json`, generated agents (`init-agents --loop=claude`, Playwright 1.66.0), `playwright-cli` 0.1.22 skill; MCP server starts |
-| T7 | S7 | inline | done, `42b2532` | `.github/workflows/checks.yml`; steps replayed in the Playwright image with CI=true: lint 0, format 0, typecheck 0, 324 unit, 20 e2e. Risk: item 5 (CI, dependencies) → independent verifier |
-| T8 | S8 | inline | done (uncommitted) | `gov-testing.md`, `zx-ide-playwright-e2e` skill, code-style rule, project skills, `AGENTS.md`, README Testing |
+| T7 | S7 | inline | done, `42b2532` + `86ec947` | `.github/workflows/checks.yml`; steps replayed in the Playwright image with CI=true: lint 0, format 0, typecheck 0, 324 unit, 20 e2e. Risk: item 5 (CI, dependencies) → independent verifier |
+| T8 | S8 | inline | done, `d4c49a4` | `gov-testing.md`, `zx-ide-playwright-e2e` skill, code-style rule, project skills, `AGENTS.md`, README Testing |
 
 - T1: move the Vitest specs and `test-utils` to `tests/`, rewrite their imports, update Vitest `include`, tsconfig `include`, skills.
 - T2: move `src/test/` to `tests/extension-host/`, update `tsconfig.test.json`, `runTest`, `extension.test.ts` paths, `package.json`.
@@ -54,3 +55,5 @@ Route evidence: no Writer trigger (the units depend on each other: T3–T7 need 
 - L10: commit `e91f7f7` (T3 scripts, T4-T6): assessed medium, `under_budget`. Commit `42b2532` (T7): assessed with `--escalate-item 5` → high; user granted native review (lenses risk, resilience), approved and acknowledged (lineage `review-cf548fdb879827ef`). Non-blocking findings, later work: R1-001 actions and image pinned by tag, not SHA/digest; R1-002 `persist-credentials: false` on checkout; R4-001 `cancel-in-progress` also cancels pushes to `main`; R4-002 no guard that the image tag matches `@playwright/test`.
 - L11: user chose all four review findings (R4-001, R1-002, R4-002, R1-001) for a separate `ci: harden the checks workflow` commit. Pins resolve what `@v4` pointed to: checkout `11d5960` (v4.4.0), pnpm/action-setup `b906aff` (v4.3.0), upload-artifact `ea165f8` (v4.6.2); image digest `sha256:34fd3848…` pulled locally and verified; guard step passes with 1.66.0 and detects a mismatch.
 - L12: user granted native review of the hardening (4 lenses), approved and acknowledged (lineage `review-0fc513fe961a45c2`). Non-blocking findings fixed before commit: concurrency group per commit outside pull requests (GitHub keeps one pending run per group, so `cancel-in-progress: false` alone still dropped middle pushes); the version guard read a copied constant, replaced by a "Playwright browsers" step that checks the image ships `chromium.executablePath()` of the installed package (verified in the image: found → exit 0, empty browsers path → exit 1); maintenance comment and `gov-testing.md` list every coupled value.
+- L13: hardening committed `86ec947`. Final checks on the branch: lint 0, format:check 0, typecheck 0, test:unit 0. Committed assess of `86ec947`: high, `review_due` true (new committed target; same bytes as the acknowledged workspace review `review-0fc513fe961a45c2`), not restarted, the user decides. Pending: push/PR (user), archive this document after merge (consent).
+- L14 (2026-12-12, user): "archiva el odd ya, el odd se tiene que archivar cuando finaliza una tarea ya que si nos esperamos al merge luego hay que hacer otra pr para archviar y no tiene sentido. Modifica los archivos de gobernanza si indican lo contrario". `gov-odd-overrides.md` changed: archive on close, on the feature branch, in the same pull request. Feature closed: T1-T8 done, checks green; the committed re-review of `86ec947` was not restarted (same bytes as the acknowledged review `review-0fc513fe961a45c2`). Document moved to `odd/archive/`.

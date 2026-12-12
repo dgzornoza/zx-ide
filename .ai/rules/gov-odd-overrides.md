@@ -17,7 +17,7 @@ The ODD protocol and its native review (`gentle-ai review`) come from the global
 
 The ODD protocol (step 7, "Close") has no archive step: a feature document created in `odd/tasks/<feature-name>.md` stays there after the feature is done, so `odd/tasks/` stops telling what is still active.
 
-- **On close** (protocol step 7, after the outcome is reported and the feature's commits are on its parent branch): move the task document out of the active folder, with the user's consent for the git command (`gov-git-commit-review.md`).
+- **On close** (protocol step 7, as soon as the last task is done and the outcome is reported): move the task document out of the active folder on the feature branch itself, with the user's consent for the git command (`gov-git-commit-review.md`). The move ships in the same pull request as the feature. Do not wait for the merge: archiving after it needs another pull request just for the move.
   ```bash
   git mv odd/tasks/<feature-name>.md odd/archive/<feature-name>.md
   ```
