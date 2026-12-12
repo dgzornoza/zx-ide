@@ -2,6 +2,7 @@
 
 Objective: move the source code to `sources/` and turn the pnpm workspace into a multi-project workspace with shared tooling at the root (dependencies, scripts, tsconfig, ESLint, Vitest), modeled on `Vinfoval.Angular.Core/Source`.
 Branch: to be created with user consent (work started on `main`, uncommitted). Delivery: `ask-on-risk`. Test runner: Vitest (`pnpm test` per project) plus lint, typecheck and builds.
+Status: archived on 2026-12-12; all tasks T1-T6 are done. Native review was not run (L13); the user accepted the independent verifier (L8) and the post-move checks (T6) as the proof (L14).
 
 ## Specs
 
@@ -42,3 +43,4 @@ Route evidence: no Writer trigger (units share `package.json` files and depend o
 - **L11 (user, verbatim):** "me has puesto en el repo principal todos los archivos del codigo fuente, no lo queria asi, lo queria como en el proyecto de ejemplo  que te he pasado, en una carpeta sources y dentro los proyectos, para que el codigo fuente este separado de los otros archivos del proyecto". Added S6/T6. The folder is lowercase `sources` (the user's word; matches `projects`, `doc`, `assets`). VS Code held `projects/cli` and `projects/vscode-extension` until `zx-ide.code-workspace` pointed to the new paths.
 - **L12 (user, verbatim):** "si, entiendo que los readme estan actualizados con estas nuevas rutsa". READMEs checked; `sources/projects/cli/README.md` gained the `sources/` install and build location. Commit `1807eba` (`build: move the source code to sources/ and share workspace tooling`, 262 files, mostly renames) on `build/shared-workspace-tooling`; pre-commit hook ran lint-staged from `sources/`, tree clean.
 - **L13 Native review:** assess high (item 5 escalated), review_due. User granted consent. START stopped first with `managed_assets_outdated` (fixed with `gentle-ai sync --agent claude-code`), then with `lens_context_budget_exceeded` (500 files / 45237 lines counted, renames as delete + add). No review authority created. Pending user decision: split the commit or keep the independent verifier result (L8) plus the post-move checks (T6) as the proof.
+- **L14 (2026-12-12, user, verbatim, closing L13):** "aceptamos la prueba". The independent verifier result (L8) plus the post-move checks (T6) are the proof for commit `1807eba`; the native review is not retried. Feature closed and archived.
