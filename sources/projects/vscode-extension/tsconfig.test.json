@@ -2,8 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "module": "commonjs",
-    "rootDir": "src",
+    "rootDir": ".",
     "outDir": "out"
   },
-  "include": ["src/test"]
+  "include": ["tests/extension-host"]
 }

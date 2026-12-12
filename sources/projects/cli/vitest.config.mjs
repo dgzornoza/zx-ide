@@ -10,6 +10,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.spec.ts'],
+    include: ['tests/**/*.spec.ts'],
   },
 });

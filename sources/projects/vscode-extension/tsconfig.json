@@ -16,6 +16,6 @@
       "externalShared/*": ["../shared/*"]
     }
   },
-  "include": ["src"],
+  "include": ["src", "tests"],
   "exclude": ["webview", "media", "dist", "out", "node_modules"]
 }

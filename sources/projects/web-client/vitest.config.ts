@@ -5,7 +5,7 @@ export default defineConfig({
   ...viteConfig,
   test: {
     globals: true,
-    include: ['src/**/*.spec.ts'],
+    include: ['tests/**/*.spec.ts'],
     environment: 'node',
   },
 });

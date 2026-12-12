@@ -89,7 +89,7 @@
     "compile-tests": "tsc -p tsconfig.test.json",
     "watch-tests": "tsc -p tsconfig.test.json -w",
     "pretest": "pnpm run compile-tests && pnpm run compile && pnpm run lint",
-    "test": "node ./out/test/runTest.js",
+    "test": "node ./out/tests/extension-host/runTest.js",
     "test:unit": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",

@@ -15,5 +15,5 @@
       "externalShared/*": ["../shared/*"]
     }
   },
-  "include": ["src/**/*", "*.html"]
+  "include": ["src/**/*", "tests/**/*", "*.html"]
 }
