@@ -1,0 +1,11 @@
+{
+  "name": "zx-ide extension",
+  "image": "dgzornoza/zxide-dev:20261126",
+  "containerUser": "vscode",
+  "runArgs": [
+    "--name=${localWorkspaceFolderBasename}"
+  ],
+  "mounts": [
+    "source=D:\\OpenSource\\zx-ide-templates\\templates\\fixed-shoot-em-up,target=/workspaces/debug-app,type=bind"
+  ]
+}
