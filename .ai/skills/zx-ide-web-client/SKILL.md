@@ -1,6 +1,6 @@
 ---
 name: zx-ide-web-client
-description: "Trigger: any change under sources/projects/web-client (Vue 3 webview pages, components, composables, code generators, VS Code bridge, i18n, Tailwind, Vitest specs). Architecture, conventions and workflows of the zx-ide web-client. Load together with vue-best-practices."
+description: "Trigger: any change under sources/projects/web-client (Vue 3 webview pages, components, composables, code generators, VS Code bridge, i18n, Tailwind, Vitest specs, Playwright e2e specs). Architecture, conventions and workflows of the zx-ide web-client. Load together with vue-best-practices."
 metadata:
   author: "dgonzalez"
   version: "1.0"
@@ -38,7 +38,7 @@ Code style rules live in `.ai/rules/gov-typescript-code-style.md`; this skill ad
 - `src/domain/graphics-configuration/` — `.cfg` files are untrusted input: `parseTilesConfiguration` and `parseSpritesConfiguration` validate the JSON against `TilesMapModel` / `SpritesMapModel` and throw `DomainError('errorMapLoadFailed')`; the page keeps its state when a file is rejected.
 - `src/shared/models/` — shared view models (`tilesDefinition`, `spriteDefinition`, `statusMessage`).
 - `src/helpers/` — framework-agnostic utilities (image decoding, binary builders, ZX0 compression, string and file utilities).
-- `src/test-utils/` — test builders.
+- `tests/` — unit tests at the mirror path of the tested file; `tests/test-utils/` holds the test builders.
 
 ## VS Code bridge
 
@@ -86,8 +86,9 @@ Send generated files only through `useGeneratedFilesWriter(tp)` (`src/shared/com
 ## Tests
 
 - Vitest. Component tests use `@vue/test-utils` with the `jsdom` environment, declared with `// @vitest-environment jsdom` at the top of the spec.
-- Specs sit next to the file they test, with the same name plus `.spec.ts`.
+- Specs live in `tests/`, at the mirror path of the file they test, with the same name plus `.spec.ts` (`.ai/rules/gov-testing.md`). They import the code under test through the `src/...` alias.
 - Strict TDD: write the failing spec first.
+- End-to-end: every change to a page, or to the shared code and bridge messages it uses, adds or updates its Playwright spec in `e2e/<page>.spec.ts` (`.ai/rules/gov-testing.md`; load `.ai/skills/zx-ide-playwright-e2e/SKILL.md`). Elements a spec needs and that have no accessible name get a `data-test` hook (kebab-case) or an `aria-label`.
 
 ## Workflows
 
@@ -96,7 +97,9 @@ Run every command from `sources/projects/web-client/`:
 - Dev server: `pnpm dev` (Vite, standalone browser mode).
 - Build: `pnpm build` (production Vite build to `dist/`).
 - Watch: `pnpm watch`.
-- Type-check: `pnpm typecheck` (`vue-tsc --noEmit`).
-- Tests: `pnpm test` (`vitest run`), `pnpm test:watch`.
+- Type-check: `pnpm typecheck` (`vue-tsc --noEmit`, then `tsc -p e2e/tsconfig.json`).
+- Unit tests: `pnpm test:unit` (`vitest run`), `pnpm test:unit:watch`.
+- End-to-end tests: `pnpm test` (Playwright against the production build served by `vite preview`), `pnpm test:ui`; `pnpm test:docker` and `pnpm test:update-screenshots` run them in the Playwright Linux image (screenshot baselines are Linux only). `pnpm dev` shows i18n keys instead of texts (runtime-only `vue-i18n`): do not use it to check texts.
+- Type-check also covers the end-to-end specs (`tsc -p e2e/tsconfig.json`).
 - Lint: `pnpm lint` (ESLint with `eslint-plugin-vue`). Format: `pnpm format` / `pnpm format:check` (Prettier).
-- Config: `tsconfig.json` extends `sources/tsconfig.base.json` and `eslint.config.mjs` calls `defineProjectConfig` from `sources/eslint.config.base.mjs`; add only project-specific options there. Tooling shared by every project (TypeScript, ESLint, Prettier, Vitest, Vite, webpack) is a devDependency of `sources/package.json`; this project's `package.json` declares only its own. `pnpm test` from `sources/` runs these unit tests together with the other projects (`vitest.workspace.mjs`).
+- Config: `tsconfig.json` extends `sources/tsconfig.base.json` and `eslint.config.mjs` calls `defineProjectConfig` from `sources/eslint.config.base.mjs`; add only project-specific options there. Tooling shared by every project (TypeScript, ESLint, Prettier, Vitest, Vite, webpack) is a devDependency of `sources/package.json`; this project's `package.json` declares only its own. `pnpm test:unit` from `sources/` runs these unit tests together with the other projects (`vitest.workspace.mjs`).

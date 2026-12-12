@@ -39,17 +39,17 @@ Code style rules live in `.ai/rules/gov-typescript-code-style.md`; this skill ad
 - Keep the CLI options in `createCommandLineProgram()` and `readNewProjectArguments()` (`src/command-line.ts`) synchronized with the `NewProjectModel` fields.
 - Use `FileHelpers.getAbsolutePath()` for template paths (it is based on `__dirname`) and `FileHelpers.getRealSystemPath()` for user-supplied target paths.
 - `ZxideFile`, `NewProjectModel`, `MachineType`, `ProjectConfigurationType` and the default graphics paths live in `sources/projects/shared/zxide-project.ts` (`ProjectType` in `sources/projects/shared/infrastructure.ts`) because the VS Code extension consumes them too: the extension reads `.zxide.json` and the `NewProjectModel` JSON written to the `--output` file. Import them through the `externalShared/...` alias (and the cli's own files as `src/...`); both aliases are configured in `tsconfig.json`, `webpack.config.js` and `vitest.config.mjs`. Changing them is a cross-project change.
-- `ZX_IDE_TEMPLATE_VERSION` (`src/infrastructure.ts`) is written as `template-version` in `.zxide.json`. When a zip in `templates/` changes, increase it and update the fingerprint in `src/template-version.spec.ts`; that spec fails until you do.
+- `ZX_IDE_TEMPLATE_VERSION` (`src/infrastructure.ts`) is written as `template-version` in `.zxide.json`. When a zip in `templates/` changes, increase it and update the fingerprint in `tests/template-version.spec.ts`; that spec fails until you do.
 
 ## Workflows
 
 Run every command from `sources/projects/cli/`:
 
 - Build: `pnpm build` (webpack production).
-- Tests: `pnpm test` (Vitest, `src/**/*.spec.ts`; `vitest.config.mjs` maps the `src/...` imports).
+- Unit tests: `pnpm test:unit` (Vitest, `tests/**/*.spec.ts` at the mirror path of the tested file, see `.ai/rules/gov-testing.md`; `vitest.config.mjs` maps the `src/...` imports). This project has no `test` script: it has no end-to-end tests.
 - Dev run: `pnpm start` (webpack dev, then `node --inspect=9229 dist/zx-ide-cli.js`) for debugging.
 - Watch: `pnpm watch` rebuilds the dev bundle on every save. Run it alongside `pnpm watch` in `sources/projects/vscode-extension/` so the extension's `CopyWebpackPlugin` re-copies the CLI bundle whenever the CLI rebuilds.
 - Type-check: `pnpm typecheck` (`tsc --noEmit`).
 - Lint: `pnpm lint`.
 - Format: `pnpm format` (Prettier, writes) / `pnpm format:check`.
-- Config: `tsconfig.json` extends `sources/tsconfig.base.json` and `eslint.config.mjs` calls `defineProjectConfig` from `sources/eslint.config.base.mjs`; add only project-specific options there. Tooling shared by every project (TypeScript, ESLint, Prettier, Vitest, Vite, webpack) is a devDependency of `sources/package.json`; this project's `package.json` declares only its own. `pnpm test` from `sources/` runs these unit tests together with the other projects (`vitest.workspace.mjs`).
+- Config: `tsconfig.json` extends `sources/tsconfig.base.json` and `eslint.config.mjs` calls `defineProjectConfig` from `sources/eslint.config.base.mjs`; add only project-specific options there. Tooling shared by every project (TypeScript, ESLint, Prettier, Vitest, Vite, webpack) is a devDependency of `sources/package.json`; this project's `package.json` declares only its own. `pnpm test:unit` from `sources/` runs these unit tests together with the other projects (`vitest.workspace.mjs`).

@@ -30,7 +30,7 @@ Workspace-wide code style for `sources/projects/cli`, `sources/projects/vscode-e
 | TypeScript source       | kebab-case, with the role suffix if any     | `output-channel.service.ts`              |
 | Vue composable          | `useCamelCase.ts` (Vue convention)          | `useProjectTypeLock.ts`                  |
 | Vue SFC component       | PascalCase                                  | `CodeGenerationInfo.vue`                 |
-| Tests                   | same name as the source file + `.spec.ts`, next to it | `useProjectTypeLock.spec.ts`   |
+| Tests                   | same name as the source file + `.spec.ts`, in `tests/` at the mirror path (`gov-testing.md`) | `tests/shared/composables/useProjectTypeLock.spec.ts` |
 
 - Never use generic suffixes like `-command` or `-component`.
 - Always follow the naming pattern of the existing files in the same folder before inventing a new one. Project skills define their role suffixes (`.cmd.ts`, `.service.ts`, ...).
@@ -109,7 +109,7 @@ The only exceptions:
 
 ## Rule 8 — Tests
 
-- **Framework:** Vitest for unit tests.
+- **Framework:** Vitest for unit tests. Location, scripts and the verification gate: `.ai/rules/gov-testing.md`.
 - **Naming:** `describe` the unit, then `it("does X when Y")` in prose.
 - **Assertions:** prefer `toBe`, `toEqual`, `toContain`, `toHaveBeenCalledWith` over truthy checks. One logical assertion per `it` as a rule of thumb.
 

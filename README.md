@@ -62,7 +62,7 @@ The tooling is shared from `sources/`:
 - `sources/package.json` holds the devDependencies every project uses (TypeScript, ESLint, Prettier, Vitest, Vite, webpack). Each project `package.json` keeps only its runtime dependencies and its own tooling.
 - `sources/tsconfig.base.json` holds the common compiler options; each project `tsconfig.json` extends it.
 - `sources/eslint.config.base.mjs` holds the common lint rules; each project `eslint.config.mjs` calls its `defineProjectConfig`.
-- `sources/vitest.workspace.mjs` lists the projects whose unit tests `pnpm test` runs from `sources/`.
+- `sources/vitest.workspace.mjs` lists the projects whose unit tests `pnpm test:unit` runs from `sources/`.
 - `sources/.prettierrc.json` is the Prettier config of every project.
 
 Workspace scripts, run from `sources/`:
@@ -70,7 +70,7 @@ Workspace scripts, run from `sources/`:
 - `pnpm build` — builds the web client, then the CLI, then compiles the extension (`build:web`, `build:cli` and `compile:extension` run one step).
 - `pnpm package` — production bundle of the extension for the marketplace.
 - `pnpm watch` — runs the three `watch` scripts (web client, CLI and extension) in parallel, in one terminal. Each watch can still run on its own, as described below.
-- `pnpm test` / `pnpm test:watch` — unit tests (Vitest) of every project. `pnpm test:extension-host` runs the extension host tests.
+- `pnpm test:unit` / `pnpm test:unit:watch` — unit tests (Vitest) of every project. `pnpm test` runs the end-to-end tests of every project; `pnpm test:extension-host` runs only the extension host tests.
 - `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm format:check` — run in every project.
 
 #### Web client (`sources/projects/web-client`)
@@ -79,7 +79,7 @@ Workspace scripts, run from `sources/`:
 - Watch: `pnpm --filter zx-ide-web-client watch` — rebuilds `sources/projects/web-client/dist/` on every save.
 - Dev server: `pnpm --filter zx-ide-web-client dev` — starts Vite's dev server with HMR; useful for browser-only work, not consumed by the extension.
 - Type check: `pnpm --filter zx-ide-web-client typecheck`
-- Tests: `pnpm --filter zx-ide-web-client test:watch` (Vitest)
+- Unit tests: `pnpm --filter zx-ide-web-client test:unit:watch` (Vitest)
 
 #### CLI (`sources/projects/cli`)
 
@@ -93,7 +93,7 @@ Workspace scripts, run from `sources/`:
 - Compile (one-shot): `pnpm --filter zxide compile`
 - Watch: `pnpm --filter zxide watch` — runs `build-webview` + `build-cli` (both one-shot) and then `webpack --watch` on `src/`.
 - Package (publish): `pnpm --filter zxide package` — production bundle for the marketplace.
-- Test: `pnpm --filter zxide test`
+- Unit tests: `pnpm --filter zxide test:unit`; extension host tests: `pnpm --filter zxide test`
 
 ### How the three watches compose
 
@@ -147,21 +147,68 @@ For the same reason, when running from a Windows host, do **not** mount the devc
 
 ## Testing
 
-Run every unit test suite with `pnpm test` from `sources/`. Test suites are also scoped per project: run them from the project directory or use `pnpm --filter <package>` from `sources/`.
+A change is verified with the linter, the formatter, the type-check and the unit tests; a change to a web-client page (or to the code and bridge messages it uses) also runs the web-client end-to-end tests, and a change to the extension host code runs the extension host tests. Run every command from `sources/`:
 
-### Web client (Vitest)
+```bash
+pnpm lint            # ESLint in every project
+pnpm format:check    # Prettier (pnpm format rewrites the files)
+pnpm typecheck       # tsc / vue-tsc in every project, including the tests
+pnpm test:unit       # unit tests of every project (Vitest)
+pnpm test            # end-to-end tests: web-client (Playwright) and extension host (VS Code)
+```
 
-- Run all tests: `pnpm --filter zx-ide-web-client test`
-- Watch mode: `pnpm --filter zx-ide-web-client test:watch`
-- Type check: `pnpm --filter zx-ide-web-client typecheck`
+Each script also runs per project, from the project folder or with `pnpm --filter <package> <script>` (`zx-ide-cli`, `zxide`, `zx-ide-web-client`). The same checks run in the pipeline on every push to `main` and every pull request (`.github/workflows/checks.yml`), except the extension host tests.
 
-Test files live in `sources/projects/web-client/src/**/*.spec.ts` and cover the bit-packing primitives, code-generator strategies, validation paths, and the architectural invariant between plain `.asm` and compressed `.bin` outputs.
+### Unit tests (`tests/`)
 
-### VS Code extension (Mocha)
+Unit tests live in each project's `tests/` folder, never in `src/`, at the **mirror path** of the file they test: replace `src/` with `tests/` and add `.spec.ts`. The test path tells which file it tests:
 
-- Run tests: `pnpm --filter zxide test`
+```text
+sources/projects/web-client/src/shared/composables/useProjectTypeLock.ts
+sources/projects/web-client/tests/shared/composables/useProjectTypeLock.spec.ts
+```
 
-This boots a VS Code Extension Host and runs the extension's test suite.
+They run with Vitest (`pnpm test:unit`; `pnpm test:unit:watch` in watch mode from `sources/` or `web-client`). In the web-client they cover the bit-packing primitives, code-generator strategies, validation paths, components and composables, and the architectural invariant between plain `.asm` and compressed `.bin` outputs; in the extension, the pure domain modules; in the CLI, the command line, the generator and the template version.
+
+### Web client end-to-end tests (Playwright)
+
+Each webview page (`extract-tiles`, `extract-sprites`, `extract-map-tileset`, `create-tiles`, `create-sprites`) has a Playwright spec in `sources/projects/web-client/e2e/<page>.spec.ts`. The spec opens the production build of the page in Chromium with a fake VS Code bridge (`e2e/support/webview-page.ts`): it drives the page through its roles, labels, texts and `data-test` hooks, checks the messages the page posts to the extension and answers them as the extension does. Every change to a page adds or updates its spec in the same change.
+
+```bash
+cd sources/projects/web-client
+pnpm exec playwright install chromium   # once per machine: downloads the Playwright browser
+pnpm test                               # every spec; builds the web-client and serves it on port 5173
+pnpm test create-tiles                  # only the specs whose path contains "create-tiles" (no `--`: pnpm would drop the filter)
+pnpm test:ui                            # Playwright UI mode: run, debug and inspect the tests one by one
+pnpm test:docker                        # every spec inside the Playwright Linux image (Docker), comparing the screenshots
+pnpm test:update-screenshots            # the same, writing the missing or changed screenshot baselines
+pnpm exec playwright show-report        # opens the HTML report of the last run
+```
+
+The specs pass ESLint with the recommended rules of `eslint-plugin-playwright` and the type-check with `e2e/tsconfig.json`.
+
+#### Screenshots
+
+The screenshot assertions (`toHaveScreenshot`) capture only the rendered graphics: the map canvas, the tile gallery and the frame and bitmap previews. Rendering differs between operating systems, so the baselines are **Linux only** (`e2e/__screenshots__/<spec>/<name>-chromium-linux.png`) and are created and compared in the official Playwright image, the same one the pipeline uses:
+
+- On Windows and macOS, `pnpm test` skips the screenshot assertions. Run `pnpm test:docker` (needs Docker) before finishing a change that touches one.
+- Regenerate a baseline with `pnpm test:update-screenshots` only after checking that the difference is the expected one, and look at the new PNG before committing it.
+- The Docker runs mount `sources/` and install their own Linux dependencies; the host `node_modules` are never touched.
+
+#### When a test fails
+
+- The HTML report (`playwright-report/`) opens by itself after a run with failures. Each failed test shows the error, the screenshot at the moment of the failure, the video and the trace (DOM, network and console step by step).
+- The evidence of each failure stays in `test-results/<test>/` (`test-failed-1.png`, `video.webm`, `trace.zip`). Open a trace with `pnpm exec playwright show-trace test-results/<test>/trace.zip`.
+- If a screenshot comparison fails, the report shows the expected, the actual and the difference. In the pipeline, the report is uploaded as the `playwright-report` artifact.
+- `test-results/` and `playwright-report/` are ignored by git and overwritten on every run.
+
+#### Playwright agents (Claude Code)
+
+The `playwright-test` MCP server (`.mcp.json` at the repository root) and its agents (`.claude/agents/`: planner, generator and healer) help plan, generate and fix specs; they start from the seed `e2e/seed.spec.ts`. The agents and the `.claude/skills/playwright-cli/` skill are generated: manual changes go in `.ai/skills/zx-ide-playwright-e2e/SKILL.md`.
+
+### VS Code extension host tests (Mocha)
+
+The extension host tests live in `sources/projects/vscode-extension/tests/extension-host/`. `pnpm --filter zxide test` compiles them, boots a VS Code Extension Host and runs them; they need a desktop session, so the pipeline does not run them.
 
 ## License
 

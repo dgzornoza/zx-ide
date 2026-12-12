@@ -12,6 +12,7 @@
 | `zx-ide-vscode-extension` | anything under `sources/projects/vscode-extension/` (commands, webviews, Inversify DI, disposables, z88dk) | `.ai/skills/zx-ide-vscode-extension/SKILL.md` |
 | `zx-ide-web-client`       | anything under `sources/projects/web-client/` (Vue webview pages, composables, code generators, bridge, i18n) | `.ai/skills/zx-ide-web-client/SKILL.md`  |
 | `vue-best-practices`      | `.vue` files, composables, Vite + Vue — always together with `zx-ide-web-client`                 | `.ai/skills/vue-best-practices/SKILL.md`      |
+| `zx-ide-playwright-e2e`   | e2e tests, Playwright, `sources/projects/web-client/e2e/`, any web-client page change (each one needs an e2e spec), screenshot baselines, Playwright agents and MCP — together with `zx-ide-web-client` | `.ai/skills/zx-ide-playwright-e2e/SKILL.md` |
 
 Changes to the message DTOs in `sources/projects/shared/` load both `zx-ide-vscode-extension` and `zx-ide-web-client`.
 
@@ -20,6 +21,7 @@ Changes to the message DTOs in `sources/projects/shared/` load both `zx-ide-vsco
 | Rule                                                                                                  | Applies to                                 | Path                                     |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------- |
 | TypeScript code style (English, file and identifier naming, no abbreviations, never `null`, imports, tests, comments) | `sources/projects/**/*.ts`, `.vue`, `.mjs`, `.cjs` | `.ai/rules/gov-typescript-code-style.md` |
+| Testing (unit tests in `tests/` at the mirror path, extension host tests, Playwright e2e specs of the web-client pages + every page change with its spec, locators, Linux-only screenshots, script names, pipeline, verification gate) | `sources/projects/**`, `sources/package.json`, `sources/vitest.workspace.mjs`, `.github/workflows/**` | `.ai/rules/gov-testing.md` |
 | Git commit review (per-command consent, diff first, Conventional Commits, no AI attribution)          | git workflow                               | `.ai/rules/gov-git-commit-review.md`     |
 | ODD overrides (task-document archiving, review base per branch or commit, consent-only work-unit commits) | `odd/tasks/**`, `odd/archive/**`, git workflow, `gentle-ai review` | `.ai/rules/gov-odd-overrides.md`         |
 
@@ -41,11 +43,17 @@ If a skill contradicts a rule, the rule wins: fix the contradiction in the skill
 
 | Project (`sources/projects/`) | Package (`--filter`)  | Build          | Check                                                   |
 | ------------------ | ------------------- | -------------- | ------------------------------------------------------- |
-| `cli`              | `zx-ide-cli`        | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` |
+| `cli`              | `zx-ide-cli`        | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test:unit` |
 | `vscode-extension` | `zxide`             | `pnpm compile` | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test` |
-| `web-client`       | `zx-ide-web-client` | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` |
+| `web-client`       | `zx-ide-web-client` | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test` (Playwright; `pnpm test:docker` for the screenshots) |
 
-From `sources/`, `pnpm build` builds the web client, the CLI and the extension in order, `pnpm test` runs the unit tests of every project (`vitest.workspace.mjs`), and `pnpm typecheck`, `pnpm lint` and `pnpm format:check` run in every project; `format:check` also checks `projects/shared` and the shared config files. Fix formatting with `pnpm format` (Prettier), never by hand. ESLint (flat config, `typescript-eslint`, `eslint-plugin-prettier`; plus `eslint-plugin-vue` in the web-client) shares its base rules from `eslint.config.base.mjs`, and each project adds its own; Prettier has one `sources/.prettierrc.json` that every project uses; the pre-commit hook is described in `.ai/rules/gov-git-commit-review.md`.
+From `sources/`, `pnpm build` builds the web client, the CLI and the extension in order, `pnpm test:unit` runs the unit tests of every project (`vitest.workspace.mjs`), `pnpm test` runs the end-to-end tests of every project, and `pnpm typecheck`, `pnpm lint` and `pnpm format:check` run in every project; `format:check` also checks `projects/shared` and the shared config files. Fix formatting with `pnpm format` (Prettier), never by hand. ESLint (flat config, `typescript-eslint`, `eslint-plugin-prettier`; plus `eslint-plugin-vue` in the web-client) shares its base rules from `eslint.config.base.mjs`, and each project adds its own; Prettier has one `sources/.prettierrc.json` that every project uses; the pre-commit hook is described in `.ai/rules/gov-git-commit-review.md`. The pipeline (`.github/workflows/checks.yml`) runs lint, format, type-check, unit tests and the web-client end-to-end tests on Linux.
+
+## MCP Servers
+
+| Server            | Purpose                                                                              | Config      |
+| ----------------- | ------------------------------------------------------------------------------------ | ----------- |
+| `playwright-test` | Playwright test MCP for the planner, generator and healer agents (`.claude/agents/`) | `.mcp.json` |
 
 ## References
 
