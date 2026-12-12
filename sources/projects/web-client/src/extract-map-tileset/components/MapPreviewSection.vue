@@ -33,6 +33,7 @@ onMounted(triggerRender);
     <div v-if="metadata" class="mt-2">
       <canvas
         ref="canvasRef"
+        data-test="map-preview"
         class="border border-[color:var(--separator)] bg-black"
         style="image-rendering: pixelated; image-rendering: -moz-crisp-edges; max-width: 100%"
       />

@@ -1,6 +1,9 @@
 # Ignore artifacts:
 dist
 coverage
+test-results
+playwright-report
+blob-report
 
 # Ignore all HTML files:
 *.html

@@ -1,0 +1,16 @@
+// Type-checks only the end-to-end tests (Playwright) and their configuration; Vite and Vitest do not compile them.
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM"],
+    "noEmit": true,
+    "types": ["node"],
+    "baseUrl": "..",
+    "paths": {
+      "externalShared/*": ["../shared/*"]
+    }
+  },
+  "include": ["**/*.ts", "../playwright.config.ts"]
+}

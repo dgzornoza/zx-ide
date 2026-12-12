@@ -14,7 +14,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div v-if="previews.length > 0" class="mt-4 flex flex-wrap gap-2">
+  <div v-if="previews.length > 0" class="mt-4 flex flex-wrap gap-2" data-test="tile-gallery">
     <div v-for="(preview, index) in previews" :key="`tile-${index}`" class="relative" style="width: 40px; height: 40px">
       <img
         v-if="preview"
@@ -43,6 +43,7 @@ const emit = defineEmits<{
             : 'border-[color:var(--border)] bg-[color:var(--card)] text-[color:var(--ink-soft)] hover:border-[color:var(--error-ink)] hover:text-[color:var(--error-ink)]'
         "
         :title="excludedIndices?.has(index) ? (undoTooltip ?? actionTooltip) : actionTooltip"
+        :aria-label="excludedIndices?.has(index) ? (undoTooltip ?? actionTooltip) : actionTooltip"
         type="button"
         @click="emit('tileAction', index)"
       >

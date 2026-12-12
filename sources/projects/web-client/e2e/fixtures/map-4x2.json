@@ -1,0 +1,18 @@
+{
+  "exporterVersion": "1.0.0",
+  "tileset": {
+    "image": "tiles-16x16.png",
+    "tileWidth": 8,
+    "tileHeight": 8,
+    "tileCount": 4,
+    "columns": 2
+  },
+  "layers": [
+    {
+      "name": "Layer 1",
+      "width": 4,
+      "height": 2,
+      "data": [1, 2, 3, 4, 4, 3, 2, 1]
+    }
+  ]
+}

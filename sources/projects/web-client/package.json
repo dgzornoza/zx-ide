@@ -8,9 +8,13 @@
     "build": "vite build",
     "watch": "vite build --watch",
     "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "typecheck": "vue-tsc --noEmit && tsc -p e2e/tsconfig.json",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:docker": "node e2e/support/run-in-docker.mjs",
+    "test:update-screenshots": "node e2e/support/run-in-docker.mjs --update-snapshots=changed",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -20,9 +24,11 @@
     "vue-i18n": "^9.14.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@vitejs/plugin-vue": "^5.1.4",
     "@vue/test-utils": "^2.4.11",
     "autoprefixer": "^10.4.20",
+    "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-vue": "^10.12.0",
     "jsdom": "^25.0.1",
     "postcss": "^8.4.47",

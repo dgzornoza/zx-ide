@@ -133,7 +133,7 @@ defineExpose({
 </script>
 
 <template>
-  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
+  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4" data-test="binary-input-panel">
     <h2 class="text-sm font-semibold text-[color:var(--ink-soft)]">
       {{ translate('sectionInput') }}
     </h2>

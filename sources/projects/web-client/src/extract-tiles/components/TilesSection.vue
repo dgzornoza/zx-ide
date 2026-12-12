@@ -67,6 +67,7 @@ const updateTileSize = (event: Event, setTileSize: (value: number) => void) => {
         <label class="text-xs font-semibold" for="tilesCount">{{ translate('tilesCountLabel') }}</label>
         <span
           id="tilesCount"
+          data-test="tiles-count"
           class="inline-flex items-center border border-[color:var(--input-border)] bg-[color:var(--input-bg)] px-3 py-2 font-mono text-sm text-[color:var(--input-ink)]"
         >
           {{ tiles.count }}

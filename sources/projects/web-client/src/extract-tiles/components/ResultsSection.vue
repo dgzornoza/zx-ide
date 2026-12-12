@@ -25,7 +25,7 @@ const hasAttributes = computed(() => props.attributeBytes > 0);
     <div class="mt-2 flex flex-col gap-2">
       <div>
         <span class="font-semibold">{{ translate('extract-tiles.totalTiles') }}</span>
-        <span class="ml-2">{{ tileCount }}</span>
+        <span class="ml-2" data-test="total-tiles">{{ tileCount }}</span>
       </div>
       <div>
         <span class="font-semibold">{{ translate('extract-tiles.memoryBitmap') }}</span>

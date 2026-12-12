@@ -133,3 +133,6 @@ sources/projects/vscode-extension/media/
 .atl/
 .pi/
 .husky/
+
+# Playwright CLI output (snapshots, screenshots, sessions)
+.playwright-cli/
