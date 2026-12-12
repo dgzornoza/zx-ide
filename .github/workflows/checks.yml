@@ -1,0 +1,63 @@
+# Checks of the pnpm workspace in sources/: lint, format, type-check, unit tests and the web-client end-to-end tests.
+# The job runs in the official Playwright Linux image, the same one `pnpm test:docker` and
+# `pnpm test:update-screenshots` use, so the screenshot baselines are compared on the system that created them.
+# Keep the image tag equal to the @playwright/test version in sources/projects/web-client/package.json.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+    defaults:
+      run:
+        working-directory: sources
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: sources/package.json
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: End-to-end tests (web-client)
+        run: pnpm --filter zx-ide-web-client test
+
+      - name: Upload the Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            sources/projects/web-client/playwright-report/
+            sources/projects/web-client/test-results/
+          retention-days: 14
