@@ -1,4 +1,8 @@
-export const ZX_ZXIDE_CLI_VERSION = '1.4.0';
+import packageJson from '../package.json';
+
+/** Version of the cli: the pipeline writes the version computed by GitVersion into `package.json` before the build. */
+export const ZX_ZXIDE_CLI_VERSION = packageJson.version;
+
 /** Version of the project templates in `templates/`; increase it whenever a template zip changes. */
 export const ZX_IDE_TEMPLATE_VERSION = '1.0.0';
 
