@@ -197,7 +197,9 @@ jobs:
           pnpm --filter zxide package:vsix --out "$GITHUB_WORKSPACE/artifacts/vsix/zxide-$SEM_VER.vsix"
 
           # The bundled cli must report the injected version (it writes it into the .zxide.json of new projects).
-          bundledCliVersion=$(node projects/vscode-extension/dist/zx-ide-cli.js --version | tail -n 1)
+          # Only the last line counts and whitespace is removed, so a warning printed before it or a trailing carriage
+          # return does not change the comparison.
+          bundledCliVersion=$(node projects/vscode-extension/dist/zx-ide-cli.js --version | tail -n 1 | tr -d '[:space:]')
           if [ "$bundledCliVersion" != "$SEM_VER" ]; then
             echo "::error::The bundled cli reports $bundledCliVersion instead of $SEM_VER."
             exit 1
@@ -263,7 +265,9 @@ jobs:
           if viewOutput=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" 2>&1); then
             echo "The release $GITHUB_REF_NAME already exists: its .vsix is replaced."
             gh release upload "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --clobber
-          elif echo "$viewOutput" | grep -q "release not found"; then
+          # "release not found" is the text gh prints for a missing release (if a gh update rewords it, this step fails); any
+          # other failure (network, rate limit, token) stops here instead of trying to create the release again.
+          elif [[ "$viewOutput" == *"release not found"* ]]; then
             gh release create "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --verify-tag \
               --title "$GITHUB_REF_NAME" --generate-notes
           else
