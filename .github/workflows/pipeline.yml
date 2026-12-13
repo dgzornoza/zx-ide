@@ -14,6 +14,9 @@
 # "Playwright browsers" step fails when the image lacks the browser build the installed package needs.
 # Actions are pinned by commit SHA and the image by digest: when updating, change the image tag and digest
 # together with @playwright/test, and each action SHA together with its version comment.
+# Every job declares `shell: bash` in its defaults (add it to any new job): a container job would otherwise run its
+# scripts with `sh` (dash in the Playwright image, no `pipefail` or `[[ ]]`), and on the runner the explicit shell
+# runs `bash -eo pipefail` instead of `bash -e`.
 # Scripts read GitHub values from environment variables, never from ${{ }} expressions inside the script: a branch
 # or tag name cannot inject code.
 name: Pipeline
@@ -43,6 +46,9 @@ jobs:
   # Computes the version and, in a tag build, validates the tag. A tag that fails the validation stops the run.
   version:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     outputs:
       sem-ver: ${{ steps.gitversion.outputs.sem-ver }}
@@ -108,7 +114,7 @@ jobs:
           branches=$(git branch -r --contains "$GITHUB_SHA" | sed 's/^ *//' | grep -v -- '->' || true)
           echo "Remote branches that contain the commit:"
           echo "$branches"
-          if ! echo "$branches" | grep -qE '^origin/(main|master|support/.+)$'; then
+          if ! grep -qE '^origin/(main|master|support/.+)$' <<< "$branches"; then
             echo "::error::The commit of the tag '$tag' is not on main or support/*."
             exit 1
           fi
@@ -125,6 +131,7 @@ jobs:
       options: --user 1001
     defaults:
       run:
+        shell: bash
         working-directory: sources
     env:
       RUN_E2E_TESTS: ${{ startsWith(github.ref, 'refs/tags/') || inputs.run-e2e-tests == true }}
@@ -187,6 +194,10 @@ jobs:
       - name: Version and package the extension
         env:
           SEM_VER: ${{ needs.version.outputs.sem-ver }}
+          # Writing the version changes the package.json files, so pnpm would reinstall the dependencies before every
+          # `pnpm run` (only for the filtered project, which breaks the others). They are already installed from the
+          # frozen lockfile and only the version changed.
+          pnpm_config_verify_deps_before_run: "false"
         run: |
           set -euo pipefail
           for packageFile in projects/vscode-extension/package.json projects/cli/package.json; do
@@ -225,6 +236,7 @@ jobs:
       id-token: write # Trusted Publishing to the VS Code Marketplace
     defaults:
       run:
+        shell: bash
         working-directory: sources
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
