@@ -1,0 +1,259 @@
+# Pipeline of zx-ide (GitHub Actions). Procedure and one-time setup: doc/RELEASING.md.
+# - Push to main, support/* or hotfix/*, and pull requests: version, lint, format, type-check, unit tests and the
+#   versioned .vsix as an artifact of the run.
+# - Tag X.Y.Z (no `v` prefix) on main or support/*: also the Playwright end-to-end tests; when everything passes, the
+#   GitHub Release of the tag with the .vsix and the publication to the VS Code Marketplace through Trusted Publishing
+#   (OIDC, no stored secret).
+# - Manual run with run-e2e-tests: also the end-to-end tests on any branch, to try them before creating the tag.
+# GitVersion (GitVersion.yml) computes the version; the package.json files keep 0.0.0 and the pipeline writes the
+# version only into its own workspace. The pipeline never pushes to git.
+#
+# The checks run in the official Playwright Linux image, the same one `pnpm test:docker` and
+# `pnpm test:update-screenshots` use, so the screenshot baselines are compared on the system that created them.
+# Keep the image tag equal to the @playwright/test version in sources/projects/web-client/package.json; the
+# "Playwright browsers" step fails when the image lacks the browser build the installed package needs.
+# Actions are pinned by commit SHA and the image by digest: when updating, change the image tag and digest
+# together with @playwright/test, and each action SHA together with its version comment.
+# Scripts read GitHub values from environment variables, never from ${{ }} expressions inside the script: a branch
+# or tag name cannot inject code.
+name: Pipeline
+
+on:
+  push:
+    branches: [main, "support/**", "hotfix/**"]
+    tags: ["*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run-e2e-tests:
+        description: Run the Playwright end-to-end tests (a tag always runs them)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pull requests share one group per branch, so a newer push cancels the older run. Every other event gets a group
+  # of its own ref and commit: GitHub keeps only one pending run per group, so a shared group on main would drop commits.
+  group: pipeline-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.ref, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Computes the version and, in a tag build, validates the tag. A tag that fails the validation stops the run.
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sem-ver: ${{ steps.gitversion.outputs.sem-ver }}
+      is-release: ${{ steps.gitversion.outputs.is-release }}
+      tag-validated: ${{ steps.tag.outputs.validated }}
+    steps:
+      # Full history and tags: GitVersion and the tag validation need them.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # GitVersion.Tool as a dotnet tool (the .NET SDK ships with the ubuntu runner).
+      - name: Compute the version (GitVersion)
+        id: gitversion
+        env:
+          GITVERSION_TOOL_VERSION: 6.8.2
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            echo "::error::Shallow clone: GitVersion needs 'fetch-depth: 0'."
+            exit 1
+          fi
+
+          toolPath="$RUNNER_TEMP/gitversion-$GITVERSION_TOOL_VERSION"
+          dotnet tool install GitVersion.Tool --version "$GITVERSION_TOOL_VERSION" --tool-path "$toolPath"
+          "$toolPath/dotnet-gitversion" "$GITHUB_WORKSPACE" /output json > "$RUNNER_TEMP/gitversion.json"
+
+          semVer=$(node -p "require(process.argv[1]).SemVer" "$RUNNER_TEMP/gitversion.json")
+          preReleaseLabel=$(node -p "require(process.argv[1]).PreReleaseLabel || ''" "$RUNNER_TEMP/gitversion.json")
+          isRelease=false
+          if [[ "$GITHUB_REF" == refs/tags/* ]] && [ -z "$preReleaseLabel" ]; then
+            isRelease=true
+          fi
+
+          echo "Computed version: $semVer (release: $isRelease)"
+          echo "sem-ver=$semVer" >> "$GITHUB_OUTPUT"
+          echo "is-release=$isRelease" >> "$GITHUB_OUTPUT"
+
+      # Tag builds only: format X.Y.Z without `v`, equal to the computed version and on a commit of main or support/*.
+      - name: Validate the tag
+        id: tag
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        env:
+          SEM_VER: ${{ steps.gitversion.outputs.sem-ver }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [[ "$tag" =~ ^[vV] ]]; then
+            echo "::error::Version tags have no 'v' prefix: use '${tag:1}'."
+            exit 1
+          fi
+          if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The tag '$tag' does not match the X.Y.Z format."
+            exit 1
+          fi
+          if [ "$tag" != "$SEM_VER" ]; then
+            echo "::error::The computed version ($SEM_VER) differs from the tag '$tag' (several tags on the same commit?)."
+            exit 1
+          fi
+
+          branches=$(git branch -r --contains "$GITHUB_SHA" | sed 's/^ *//' | grep -v -- '->' || true)
+          echo "Remote branches that contain the commit:"
+          echo "$branches"
+          if ! echo "$branches" | grep -qE '^origin/(main|master|support/.+)$'; then
+            echo "::error::The commit of the tag '$tag' is not on main or support/*."
+            exit 1
+          fi
+
+          echo "Tag '$tag' is valid."
+          echo "validated=true" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --user 1001
+    defaults:
+      run:
+        working-directory: sources
+    env:
+      RUN_E2E_TESTS: ${{ startsWith(github.ref, 'refs/tags/') || inputs.run-e2e-tests == true }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          package_json_file: sources/package.json
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      # Asks the installed @playwright/test which Chromium build it needs and checks the image ships it.
+      - name: Playwright browsers
+        if: ${{ env.RUN_E2E_TESTS == 'true' }}
+        working-directory: sources/projects/web-client
+        run: |
+          node --input-type=module -e "
+            import { existsSync } from 'node:fs';
+            import { chromium } from '@playwright/test';
+            const executablePath = chromium.executablePath();
+            if (!existsSync(executablePath)) {
+              console.log('::error::The container image has no ' + executablePath + ': update its tag and digest to the @playwright/test version.');
+              process.exit(1);
+            }
+            console.log('Chromium for @playwright/test found: ' + executablePath);
+          "
+
+      - name: End-to-end tests (web-client)
+        if: ${{ env.RUN_E2E_TESTS == 'true' }}
+        run: pnpm --filter zx-ide-web-client test
+
+      - name: Upload the Playwright report
+        if: ${{ failure() && env.RUN_E2E_TESTS == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: |
+            sources/projects/web-client/playwright-report/
+            sources/projects/web-client/test-results/
+          retention-days: 14
+
+      # The version goes only into this workspace: the committed package.json files keep 0.0.0. The cli takes the same
+      # version (its bundle writes it into the .zxide.json of the projects it creates).
+      - name: Version and package the extension
+        env:
+          SEM_VER: ${{ needs.version.outputs.sem-ver }}
+        run: |
+          set -euo pipefail
+          for packageFile in projects/vscode-extension/package.json projects/cli/package.json; do
+            node -e "const fs = require('fs'); const file = process.argv[1]; const manifest = JSON.parse(fs.readFileSync(file, 'utf8')); manifest.version = process.argv[2]; fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');" \
+              "$packageFile" "$SEM_VER"
+          done
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/vsix"
+          pnpm --filter zxide package:vsix --out "$GITHUB_WORKSPACE/artifacts/vsix/zxide-$SEM_VER.vsix"
+
+      # Inside a container job `runner.temp` names the host path, so the package goes to a folder of the workspace.
+      - name: Upload the extension package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vsix
+          path: artifacts/vsix/
+          retention-days: 30
+
+  # Validated X.Y.Z tag whose checks and end-to-end tests passed. Both steps can be re-run: an existing release gets
+  # its .vsix replaced and a version already in the Marketplace is skipped.
+  release:
+    needs: [version, checks]
+    if: ${{ needs.version.outputs.is-release == 'true' && needs.version.outputs.tag-validated == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the GitHub Release
+      id-token: write # Trusted Publishing to the VS Code Marketplace
+    defaults:
+      run:
+        working-directory: sources
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: vsix
+          path: ${{ runner.temp }}/vsix
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEM_VER: ${{ needs.version.outputs.sem-ver }}
+        run: |
+          set -euo pipefail
+          vsix="$RUNNER_TEMP/vsix/zxide-$SEM_VER.vsix"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME already exists: its .vsix is replaced."
+            gh release upload "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$GITHUB_REF_NAME" --generate-notes
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          package_json_file: sources/package.json
+
+      # Only the extension and its dev dependencies: vsce comes from the lockfile, not from a floating download.
+      - name: Install vsce
+        run: pnpm install --frozen-lockfile --filter zxide
+
+      - name: Publish to the VS Code Marketplace
+        env:
+          SEM_VER: ${{ needs.version.outputs.sem-ver }}
+        run: pnpm --filter zxide exec vsce publish --packagePath "$RUNNER_TEMP/vsix/zxide-$SEM_VER.vsix" --oidc --skip-duplicate
