@@ -4,3 +4,5 @@ packages:
   - projects/web-client
 allowBuilds:
   esbuild: true
+  # Only needed to sign or verify packages (vsce generate-manifest/verify-signature); 'vsce package' and 'vsce publish' work without its binary.
+  '@vscode/vsce-sign': false

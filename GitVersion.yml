@@ -1,0 +1,135 @@
+# =============================================================================
+# GitVersion.yml of zx-ide
+# =============================================================================
+# GitVersion 6.x configuration for this repository: main-only flow (plus
+# `support/*`, `hotfix/*`, `feature/*`, `fix/*` branches and pull requests),
+# releases published through `X.Y.Z` tags WITHOUT a `v` prefix.
+#
+# Same rules as the GitVersion.yml of DgZornoza.Angular.Core: do not change them
+# without an explicit decision. The computed version is the one the pipeline
+# writes into the `zxide` extension and the `zx-ide-cli` before packaging.
+#
+# Expected result (last tag 2.4.6):
+#   - main without tag              -> 2.5.0-beta.N  (N = commits since the tag)
+#   - commit tagged 2.5.0           -> 2.5.0
+#   - next commit on main           -> 2.6.0-beta.1
+#   - support/2.4 after tag 2.4.6   -> 2.4.7-beta.N
+#   - feature/<name>                -> X.Y.Z-<name>.N
+#   - pull request #123             -> X.Y.Z-pr123.N
+#
+# The version is NEVER edited by hand: the pipeline computes it and writes it
+# only into its build workspace. Release procedure: doc/RELEASING.md.
+# =============================================================================
+
+# Base: GitHubFlow (main + short-lived branches). The branches below override or
+# extend the configuration of the base workflow.
+workflow: GitHubFlow/v1
+
+# Reads tags with or without `v` (the historic `vX.Y.Z` tags still count for the
+# computation). The pipeline rejects NEW tags with a `v` prefix.
+tag-prefix: "[vV]?"
+
+# Default mode. In GitVersion 6:
+#   - ManualDeployment:     the pre-release number does not advance per commit (beta.1+N).
+#   - ContinuousDelivery:   the pre-release number = commits since the last version (beta.N).
+#   - ContinuousDeployment: no pre-release label (a "clean" version on every commit).
+# ContinuousDelivery is the one that produces an incremental `-beta.N`.
+mode: ContinuousDelivery
+
+# Increment from commit messages (Conventional Commits). When no commit matches,
+# the default increment of each branch applies.
+commit-message-incrementing: Enabled
+major-version-bump-message: '(^[a-zA-Z]+(\([^)]*\))?!:)|(BREAKING CHANGE)|(\+semver:\s?(breaking|major))'
+minor-version-bump-message: '(^feat)|(\+semver:\s?(feature|minor))'
+patch-version-bump-message: '(^(fix|perf))|(\+semver:\s?(fix|patch))'
+no-bump-message: '\+semver:\s?(none|skip)'
+
+branches:
+  # Main branch: every untagged commit is a `beta` pre-release of the next minor
+  # version. A commit tagged `X.Y.Z` produces exactly `X.Y.Z`.
+  main:
+    regex: "^master$|^main$"
+    mode: ContinuousDelivery
+    label: beta
+    increment: Minor
+    is-main-branch: true
+    prevent-increment:
+      of-merged-branch: true
+      when-current-commit-tagged: true
+    source-branches: []
+
+  # Maintenance branches (`support/2.4`): patches over a published version.
+  # Commit-message incrementing is disabled: a `feat:` here must not bump the
+  # minor (it would collide with the versions released from main).
+  support:
+    regex: '^support[\/-](?<BranchName>.+)'
+    mode: ContinuousDelivery
+    label: beta
+    increment: Patch
+    commit-message-incrementing: Disabled
+    is-main-branch: true
+    is-release-branch: false
+    prevent-increment:
+      of-merged-branch: true
+      when-current-commit-tagged: true
+    source-branches:
+      - main
+
+  # Hotfix: short-lived branch for an urgent patch from main or support. Patches only.
+  hotfix:
+    regex: '^hotfix(es)?[\/-](?<BranchName>.+)'
+    mode: ContinuousDelivery
+    label: beta
+    increment: Patch
+    commit-message-incrementing: Disabled
+    is-main-branch: false
+    is-release-branch: true
+    prevent-increment:
+      when-current-commit-tagged: false
+    source-branches:
+      - main
+      - support
+
+  # Work branches: the label is the branch name; the increment is inherited from
+  # the source branch.
+  feature:
+    regex: '^(features?|fix|bugs?|bugfix)[\/-](?<BranchName>.+)'
+    mode: ContinuousDelivery
+    label: "{BranchName}"
+    increment: Inherit
+    prevent-increment:
+      when-current-commit-tagged: false
+    source-branches:
+      - main
+      - support
+      - hotfix
+
+  # Pull requests: label `pr<number>` (GitVersion 6 placeholder `{Number}`).
+  pull-request:
+    regex: '^(pull-requests|pull|pr)[\/-](?<Number>\d*)'
+    mode: ContinuousDelivery
+    label: "pr{Number}"
+    increment: Inherit
+    prevent-increment:
+      of-merged-branch: true
+      when-current-commit-tagged: false
+    source-branches:
+      - main
+      - support
+      - hotfix
+      - feature
+
+  # Any other branch: labelled with the branch name.
+  unknown:
+    regex: "(?<BranchName>.+)"
+    mode: ContinuousDelivery
+    label: "{BranchName}"
+    increment: Inherit
+    prevent-increment:
+      when-current-commit-tagged: true
+    source-branches:
+      - main
+      - support
+      - hotfix
+      - feature
+      - pull-request
