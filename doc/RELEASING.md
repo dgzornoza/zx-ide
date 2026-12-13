@@ -18,7 +18,7 @@ How a version of the `zxide` extension is computed, checked and published. The p
 | Push to `main`, `support/*` or `hotfix/*` | `X.Y.Z-beta.N` | lint, format, type-check, unit tests | none; `.vsix` as the `vsix` artifact of the run |
 | Pull request | `X.Y.Z-pr<number>.N` | same as a push | none; `.vsix` artifact |
 | Manual run (_Run workflow_) | the one of the chosen branch | same as a push, plus the end-to-end tests when **run-e2e-tests** is checked | none; `.vsix` artifact |
-| Tag `X.Y.Z` on `main` or `support/*` | `X.Y.Z` | same as a push, plus the Playwright end-to-end tests | GitHub Release of the tag with the `.vsix`, and VS Code Marketplace |
+| Tag `X.Y.Z` on `main` or `support/*` | `X.Y.Z` | same as a push, plus the Playwright end-to-end tests | VS Code Marketplace, then the GitHub Release of the tag with the `.vsix` |
 
 The Playwright end-to-end tests run only for a tag or a manual run with **run-e2e-tests**. When they fail, the run keeps the report and the evidence as the `playwright-report` artifact and publishes nothing.
 
@@ -35,7 +35,7 @@ The Playwright end-to-end tests run only for a tag or a manual run with **run-e2
    git push origin 1.5.0
    ```
 
-5. The tag run validates the tag, runs the checks and the end-to-end tests and, when they pass, creates the GitHub Release `1.5.0` with `zxide-1.5.0.vsix` and publishes it to the Marketplace.
+5. The tag run validates the tag, runs the checks and the end-to-end tests and, when they pass, publishes `zxide-1.5.0.vsix` to the Marketplace and creates the GitHub Release `1.5.0` with it. The Marketplace goes first, so a failed publication (for example, before the Trusted Publishing policy exists) leaves no public release.
 
 If a step fails after the checks, re-run the failed jobs of the tag run: an existing release gets its `.vsix` replaced, and a version already in the Marketplace is skipped (`--skip-duplicate`). The `release` job reuses the `vsix` artifact of the run, which GitHub keeps 30 days; after that, re-run all the jobs of the tag run.
 

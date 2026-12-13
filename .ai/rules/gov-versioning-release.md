@@ -18,7 +18,7 @@ source: governance
 - **One pipeline, `.github/workflows/pipeline.yml`:**
   - every push to `main`, `support/*` or `hotfix/*` and every pull request: lint, format:check, typecheck, test:unit and the versioned `.vsix` as a run artifact;
   - the Playwright end-to-end tests only for a tag or a manual run with the `run-e2e-tests` input;
-  - a validated tag whose checks pass: GitHub Release of the tag with the `.vsix`, then `vsce publish --oidc --skip-duplicate` to the VS Code Marketplace.
+  - a validated tag whose checks pass: `vsce publish --oidc --skip-duplicate` to the VS Code Marketplace, then the GitHub Release of the tag with the `.vsix` (Marketplace first, so a failed publication leaves no public release).
   Do not add a second pipeline, custom publish scripts or a stored Marketplace token.
 - **Trusted Publishing, no PAT.** The Marketplace accepts the run's OIDC token through a policy bound to the repository and the workflow filename (`pipeline.yml`): renaming the file needs the policy updated. Only the `release` job gets `contents: write` and `id-token: write`; every other job reads only.
 - **No Marketplace pre-releases:** the Marketplace accepts only `major.minor.patch`.

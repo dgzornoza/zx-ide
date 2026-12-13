@@ -79,6 +79,7 @@ jobs:
           fi
 
           echo "Computed version: $semVer (release: $isRelease)"
+          echo "Computed version: \`$semVer\` (release: $isRelease)" >> "$GITHUB_STEP_SUMMARY"
           echo "sem-ver=$semVer" >> "$GITHUB_OUTPUT"
           echo "is-release=$isRelease" >> "$GITHUB_OUTPUT"
 
@@ -195,6 +196,13 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/artifacts/vsix"
           pnpm --filter zxide package:vsix --out "$GITHUB_WORKSPACE/artifacts/vsix/zxide-$SEM_VER.vsix"
 
+          # The bundled cli must report the injected version (it writes it into the .zxide.json of new projects).
+          bundledCliVersion=$(node projects/vscode-extension/dist/zx-ide-cli.js --version | tail -n 1)
+          if [ "$bundledCliVersion" != "$SEM_VER" ]; then
+            echo "::error::The bundled cli reports $bundledCliVersion instead of $SEM_VER."
+            exit 1
+          fi
+
       # Inside a container job `runner.temp` names the host path, so the package goes to a folder of the workspace.
       - name: Upload the extension package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -203,8 +211,8 @@ jobs:
           path: artifacts/vsix/
           retention-days: 30
 
-  # Validated X.Y.Z tag whose checks and end-to-end tests passed. Both steps can be re-run: an existing release gets
-  # its .vsix replaced and a version already in the Marketplace is skipped.
+  # Validated X.Y.Z tag whose checks and end-to-end tests passed. Both publications can be re-run: a version already in
+  # the Marketplace is skipped and an existing release gets its .vsix replaced.
   release:
     needs: [version, checks]
     if: ${{ needs.version.outputs.is-release == 'true' && needs.version.outputs.tag-validated == 'true' }}
@@ -226,21 +234,8 @@ jobs:
           name: vsix
           path: ${{ runner.temp }}/vsix
 
-      - name: GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SEM_VER: ${{ needs.version.outputs.sem-ver }}
-        run: |
-          set -euo pipefail
-          vsix="$RUNNER_TEMP/vsix/zxide-$SEM_VER.vsix"
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "The release $GITHUB_REF_NAME already exists: its .vsix is replaced."
-            gh release upload "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --verify-tag \
-              --title "$GITHUB_REF_NAME" --generate-notes
-          fi
-
+      # The Marketplace goes first: when it fails (for example, no Trusted Publishing policy yet), no public release of
+      # the tag exists without its Marketplace version.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -257,3 +252,21 @@ jobs:
         env:
           SEM_VER: ${{ needs.version.outputs.sem-ver }}
         run: pnpm --filter zxide exec vsce publish --packagePath "$RUNNER_TEMP/vsix/zxide-$SEM_VER.vsix" --oidc --skip-duplicate
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEM_VER: ${{ needs.version.outputs.sem-ver }}
+        run: |
+          set -euo pipefail
+          vsix="$RUNNER_TEMP/vsix/zxide-$SEM_VER.vsix"
+          if viewOutput=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" 2>&1); then
+            echo "The release $GITHUB_REF_NAME already exists: its .vsix is replaced."
+            gh release upload "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --clobber
+          elif echo "$viewOutput" | grep -q "release not found"; then
+            gh release create "$GITHUB_REF_NAME" "$vsix" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$GITHUB_REF_NAME" --generate-notes
+          else
+            echo "::error::Cannot read the release $GITHUB_REF_NAME: $viewOutput"
+            exit 1
+          fi
