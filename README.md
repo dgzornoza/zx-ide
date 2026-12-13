@@ -92,7 +92,7 @@ Workspace scripts, run from `sources/`:
 
 - Compile (one-shot): `pnpm --filter zxide compile`
 - Watch: `pnpm --filter zxide watch` — runs `build-webview` + `build-cli` (both one-shot) and then `webpack --watch` on `src/`.
-- Package (publish): `pnpm --filter zxide package` — production bundle for the marketplace.
+- Package (publish): `pnpm --filter zxide package` — production bundle for the marketplace; `pnpm --filter zxide package:vsix` also builds the `.vsix` (version `0.0.0`: the pipeline writes the real one, see [doc/RELEASING.md](doc/RELEASING.md)).
 - Unit tests: `pnpm --filter zxide test:unit`; extension host tests: `pnpm --filter zxide test`
 
 ### How the three watches compose
@@ -157,7 +157,7 @@ pnpm test:unit       # unit tests of every project (Vitest)
 pnpm test            # end-to-end tests: web-client (Playwright) and extension host (VS Code)
 ```
 
-Each script also runs per project, from the project folder or with `pnpm --filter <package> <script>` (`zx-ide-cli`, `zxide`, `zx-ide-web-client`). The same checks run in the pipeline on every push to `main` and every pull request (`.github/workflows/checks.yml`), except the extension host tests.
+Each script also runs per project, from the project folder or with `pnpm --filter <package> <script>` (`zx-ide-cli`, `zxide`, `zx-ide-web-client`). The pipeline (`.github/workflows/pipeline.yml`) runs the lint, format, type-check and unit tests on every push to `main` and every pull request; the web-client end-to-end tests run only for a version tag or a manual run with **run-e2e-tests**, and the extension host tests do not run there. Versioning and releases: [doc/RELEASING.md](doc/RELEASING.md).
 
 ### Unit tests (`tests/`)
 

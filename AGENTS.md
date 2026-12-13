@@ -23,6 +23,7 @@ Changes to the message DTOs in `sources/projects/shared/` load both `zx-ide-vsco
 | TypeScript code style (English, file and identifier naming, no abbreviations, never `null`, imports, tests, comments) | `sources/projects/**/*.ts`, `.vue`, `.mjs`, `.cjs` | `.ai/rules/gov-typescript-code-style.md` |
 | Testing (unit tests in `tests/` at the mirror path, extension host tests, Playwright e2e specs of the web-client pages + every page change with its spec, locators, Linux-only screenshots, script names, pipeline, verification gate) | `sources/projects/**`, `sources/package.json`, `sources/vitest.workspace.mjs`, `.github/workflows/**` | `.ai/rules/gov-testing.md` |
 | Git commit review (per-command consent, diff first, Conventional Commits, no AI attribution)          | git workflow                               | `.ai/rules/gov-git-commit-review.md`     |
+| Versioning and release (GitVersion, `X.Y.Z` tags without `v`, `package.json` at `0.0.0`, one pipeline, end-to-end tests only for tags, GitHub Release + Marketplace through Trusted Publishing) | `GitVersion.yml`, `.github/workflows/**`, `doc/RELEASING.md`, extension and cli `package.json` | `.ai/rules/gov-versioning-release.md` |
 | ODD overrides (task-document archiving, review base per branch or commit, consent-only work-unit commits) | `odd/tasks/**`, `odd/archive/**`, git workflow, `gentle-ai review` | `.ai/rules/gov-odd-overrides.md`         |
 
 If a skill contradicts a rule, the rule wins: fix the contradiction in the skill rather than forking the rule.
@@ -47,7 +48,7 @@ If a skill contradicts a rule, the rule wins: fix the contradiction in the skill
 | `vscode-extension` | `zxide`             | `pnpm compile` | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test` |
 | `web-client`       | `zx-ide-web-client` | `pnpm build`   | `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test` (Playwright; `pnpm test:docker` for the screenshots) |
 
-From `sources/`, `pnpm build` builds the web client, the CLI and the extension in order, `pnpm test:unit` runs the unit tests of every project (`vitest.workspace.mjs`), `pnpm test` runs the end-to-end tests of every project, and `pnpm typecheck`, `pnpm lint` and `pnpm format:check` run in every project; `format:check` also checks `projects/shared` and the shared config files. Fix formatting with `pnpm format` (Prettier), never by hand. ESLint (flat config, `typescript-eslint`, `eslint-plugin-prettier`; plus `eslint-plugin-vue` in the web-client) shares its base rules from `eslint.config.base.mjs`, and each project adds its own; Prettier has one `sources/.prettierrc.json` that every project uses; the pre-commit hook is described in `.ai/rules/gov-git-commit-review.md`. The pipeline (`.github/workflows/checks.yml`) runs lint, format, type-check, unit tests and the web-client end-to-end tests on Linux.
+From `sources/`, `pnpm build` builds the web client, the CLI and the extension in order, `pnpm test:unit` runs the unit tests of every project (`vitest.workspace.mjs`), `pnpm test` runs the end-to-end tests of every project, and `pnpm typecheck`, `pnpm lint` and `pnpm format:check` run in every project; `format:check` also checks `projects/shared` and the shared config files. Fix formatting with `pnpm format` (Prettier), never by hand. ESLint (flat config, `typescript-eslint`, `eslint-plugin-prettier`; plus `eslint-plugin-vue` in the web-client) shares its base rules from `eslint.config.base.mjs`, and each project adds its own; Prettier has one `sources/.prettierrc.json` that every project uses; the pre-commit hook is described in `.ai/rules/gov-git-commit-review.md`. The pipeline (`.github/workflows/pipeline.yml`) runs lint, format, type-check and unit tests on Linux for every push and pull request, and the web-client end-to-end tests only for a version tag (or on demand); a validated `X.Y.Z` tag publishes the GitHub Release and the Marketplace version. The version comes from GitVersion (`GitVersion.yml`), never from `package.json`: see `doc/RELEASING.md`.
 
 ## MCP Servers
 
@@ -61,6 +62,7 @@ From `sources/`, `pnpm build` builds the web client, the CLI and the extension i
 - `.ai/skills/` — Project skills (one per project, plus `vue-best-practices`).
 - `README.md` — Workspace overview.
 - `doc/Development.md` — Development and debug workflow (watch composition, devcontainer).
+- `doc/RELEASING.md` — Versioning (GitVersion), the pipeline and the release procedure.
 - `openspec/` — Specs and change history.
 
 ## Contact
