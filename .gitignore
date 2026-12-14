@@ -136,3 +136,4 @@ sources/projects/vscode-extension/media/
 
 # Playwright CLI output (snapshots, screenshots, sessions)
 .playwright-cli/
+projects/vscode-extension/media/
