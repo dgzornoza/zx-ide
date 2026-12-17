@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { compress, decompress, MAX_OFFSET_ZX0, MAX_OFFSET_ZX7 } from 'src/helpers/zx0-compress';
+import { compress, decompress, MAX_OFFSET_ZX0, MAX_OFFSET_ZX7, measureCompressedByteCount } from 'src/helpers/zx0-compress';
 
 function bytesEqual(actual: Uint8Array, expected: Uint8Array): boolean {
   if (actual.length !== expected.length) return false;
@@ -130,5 +130,29 @@ describe('zx0-compress', () => {
   it('exports the documented constants', () => {
     expect(MAX_OFFSET_ZX7).toBe(2176);
     expect(MAX_OFFSET_ZX0).toBe(32640);
+  });
+});
+
+describe('measureCompressedByteCount', () => {
+  const payload = Uint8Array.from({ length: 1024 }, (_, index) => (index * 37) & 0x3c);
+
+  it.each([
+    ['an empty payload', new Uint8Array(0)],
+    ['one byte', new Uint8Array([0x42])],
+    ['a repeated byte', new Uint8Array(256).fill(0xaa)],
+    ['a mixed payload', payload],
+  ])('returns the size compress() produces for %s', async (_description, data) => {
+    const byteCount = await measureCompressedByteCount(data, new AbortController().signal);
+
+    expect(byteCount).toBe(compress(data).data.length);
+  });
+
+  it('returns undefined when the measurement is aborted', async () => {
+    const abortController = new AbortController();
+
+    const measurement = measureCompressedByteCount(payload, abortController.signal);
+    abortController.abort();
+
+    expect(await measurement).toBeUndefined();
   });
 });

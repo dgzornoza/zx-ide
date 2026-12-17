@@ -1,15 +1,20 @@
 import { FileEntry } from 'externalShared/extract-graphics/extract-graphics-dtos';
 import { basenameFromPath, dirNameOfPath } from 'src/helpers/file-utils';
 import { imageBytesToFile } from 'src/helpers/image-utils';
-import { DomainError } from 'src/domain/domain-error';
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
-import { calculateTilesAttributeByteCount, calculateTilesBitmapByteCount } from 'src/domain/code-generation/tiles/tiles-code-generation';
+import {
+  buildTilesData,
+  calculateTilesMemoryUsage,
+  type TilesCodeGeneratorParameters,
+} from 'src/domain/code-generation/tiles/tiles-code-generation';
 import { createTilesCodeGenerator } from 'src/domain/code-generation/tiles/tiles-code-generator-factory';
 import { parseTilesConfiguration } from 'src/domain/graphics-configuration/tiles-configuration';
+import { useAssetRequestErrors } from 'src/shared/composables/useAssetRequestErrors';
+import { useCompressedByteCount } from 'src/shared/composables/useCompressedByteCount';
 import { useProjectTypeLock } from 'src/shared/composables/useProjectTypeLock';
 import { useGeneratedFilesWriter } from 'src/shared/composables/useGeneratedFilesWriter';
 import { TilesModel } from 'src/shared/models/tilesDefinition';
-import { reactive, ref, watch, computed } from 'vue';
+import { computed, markRaw, reactive, ref, watch } from 'vue';
 import { extractTilesFromPng, extractTilesFromZxpFile } from 'src/helpers/image-utils';
 
 /**
@@ -41,6 +46,7 @@ export function useExtractTiles() {
 
   const { status, setStatus, writeFiles } = useGeneratedFilesWriter(translate);
   const { codeGenerationType, isCodeGenerationTypeReadOnly, useZx0Compression, isZx0CompressionReadOnly } = useProjectTypeLock();
+  const { showAssetRequestError } = useAssetRequestErrors(translate, setStatus);
 
   /**
    * Removes out-of-range indices from the excluded set when tile count shrinks.
@@ -101,7 +107,8 @@ export function useExtractTiles() {
         state.tiles.count = count;
         state.tiles.columns = columns;
         state.tiles.previews = previews;
-        state.tiles.inkBitmaps = bitmasks;
+        // Never edited in place: raw bitmaps keep their pixels out of the reactive tracking.
+        state.tiles.inkBitmaps = markRaw(bitmasks);
         state.tiles.attributes = attributes;
         syncTileArrays(count);
       } else {
@@ -118,7 +125,7 @@ export function useExtractTiles() {
         state.tiles.count = count;
         state.tiles.columns = columns;
         state.tiles.previews = previews;
-        state.tiles.inkBitmaps = bitmasks;
+        state.tiles.inkBitmaps = markRaw(bitmasks);
         state.tiles.attributes = undefined;
         syncTileArrays(count);
       }
@@ -169,6 +176,21 @@ export function useExtractTiles() {
     state.tiles.excluded = [...state.tiles.excludedSet];
   };
 
+  // ─── Derived state ─────────────────────────────────────────────────────────
+
+  const generatorParameters = computed<TilesCodeGeneratorParameters>(() => ({
+    name: currentImageFile.value?.name.replace(/\.[^.]+$/, '') ?? '',
+    tiles: state.tiles,
+    compressed: useZx0Compression.value,
+  }));
+
+  /** Memory of the included tiles; only ZX-Paintbrush `.zxp` sources have attributes. */
+  const memoryUsage = computed(() => calculateTilesMemoryUsage(generatorParameters.value));
+
+  const compressedByteCount = useCompressedByteCount(() =>
+    useZx0Compression.value && state.tiles.count > 0 ? buildTilesData(generatorParameters.value) : undefined
+  );
+
   // ─── Extract/generate resources ────────────────────────────────────────────
 
   /**
@@ -186,18 +208,12 @@ export function useExtractTiles() {
       return;
     }
 
-    const fileNameWithoutExtension = currentImageFile.value.name.replace(/\.[^.]+$/, '');
-
     const sourceDirectory = dirNameOfPath(state.source);
     const prefix = sourceDirectory.length > 0 ? `${sourceDirectory}/` : '';
     const join = (fileName: string) => `${prefix}${fileName}`;
 
     const generator = createTilesCodeGenerator(codeGenerationType.value);
-    const codeFiles: FileEntry[] = generator.generate({
-      name: fileNameWithoutExtension,
-      tiles: state.tiles,
-      compressed: useZx0Compression.value,
-    });
+    const codeFiles: FileEntry[] = generator.generate(generatorParameters.value);
 
     // Re-prefix each generated file with the source directory so the
     // extension can place it under the matching `assets/<dir>/` or
@@ -209,42 +225,6 @@ export function useExtractTiles() {
     writeFiles(codeFiles);
   };
 
-  // ─── Derived state ───────────────────────────────────────────────────────
-
-  /**
-   * Memory footprint of the included tiles, split between bitmap and
-   * attribute bytes. Sources without decoded attributes (PNG sources) report
-   * zero attribute bytes; ZX-Paintbrush `.zxp` sources report one attribute
-   * byte per included tile.
-   *
-   * Backed by the same helpers the code generators use to compute the
-   * `; Data Size:` comment, so the on-screen total stays in sync with the
-   * generated assembly regardless of `tileWidth`/`tileHeight`/`excludedSet`.
-   */
-  const memoryUsage = computed(() => {
-    const includedTileCount = state.tiles.count - state.tiles.excludedSet.size;
-    const includedIndices = Array.from({ length: state.tiles.count }, (_unused, index) => index).filter(
-      (index) => !state.tiles.excludedSet.has(index)
-    );
-    const tilesParameters = { name: '', tiles: state.tiles };
-
-    return {
-      tileCount: includedTileCount,
-      bitmapBytes: calculateTilesBitmapByteCount(tilesParameters, includedIndices),
-      attributeBytes: calculateTilesAttributeByteCount(tilesParameters, includedIndices),
-    };
-  });
-
-  /** Shows a failed asset request in the status banner: a timeout or cancellation names the asset path. */
-  const showAssetRequestError = (error: unknown) => {
-    if (error instanceof DomainError) {
-      setStatus('error', translate(error.key, { path: String(error.args[0] ?? '') }));
-      return;
-    }
-    console.error('Asset request failed:', error);
-    setStatus('error', translate('errorSourceFileLoad'));
-  };
-
   return {
     state,
     status,
@@ -254,6 +234,7 @@ export function useExtractTiles() {
     isZx0CompressionReadOnly,
     currentImageFile,
     memoryUsage,
+    compressedByteCount,
     translate,
     setSourceImage,
     showAssetRequestError,

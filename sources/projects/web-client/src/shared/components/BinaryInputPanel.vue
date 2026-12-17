@@ -2,6 +2,7 @@
 import { rotateBinaryGrid } from 'src/helpers/binary-grid-utils';
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
 import { computed, nextTick, ref, watch } from 'vue';
+import SectionPanel from './SectionPanel.vue';
 
 const props = defineProps<{
   translationNamespace: string;
@@ -133,11 +134,7 @@ defineExpose({
 </script>
 
 <template>
-  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4" data-test="binary-input-panel">
-    <h2 class="text-sm font-semibold text-[color:var(--ink-soft)]">
-      {{ translate('sectionInput') }}
-    </h2>
-
+  <SectionPanel data-test="binary-input-panel" :title="translate('sectionInput')">
     <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start">
       <!-- Binary text input -->
       <div class="flex flex-1 flex-col gap-1">
@@ -240,5 +237,5 @@ defineExpose({
         </button>
       </div>
     </div>
-  </section>
+  </SectionPanel>
 </template>

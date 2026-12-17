@@ -16,11 +16,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildMapFile,
+  buildSpritesData,
   calculateSpritesDataByteCount,
+  calculateSpritesMemoryUsage,
   generateSpriteAsmBody,
   SpritesCodeGeneratorParameters,
 } from 'src/domain/code-generation/sprites/sprites-code-generation';
-import type { SpriteDefinition, SpriteFrame } from 'src/shared/models/spriteDefinition';
+import { createSpritesCodeGenerator } from 'src/domain/code-generation/sprites/sprites-code-generator-factory';
+import { base64ToBytes } from 'src/helpers/binary-utils';
+import { decompress } from 'src/helpers/zx0-compress';
+import { SpriteFlags, type SpriteDefinition, type SpriteFrame } from 'src/shared/models/spriteDefinition';
 
 /** 8-pixel-wide all-ink (`true`) or all-paper (`false`) row-major bitmap. */
 function flatBitmap(width: number, height: number, value: boolean): boolean[] {
@@ -263,5 +268,25 @@ describe('generateSpriteAsmBody', () => {
     expect(lines).toContain('_a:');
     // …but no PUBLIC directive should be emitted.
     expect(lines.some((line) => line.startsWith('PUBLIC '))).toBe(false);
+  });
+});
+
+describe('buildSpritesData', () => {
+  it('builds the bytes the C generator compresses into the .bin file', () => {
+    const parameters = makeParameters(singleFrameSprite('a', 16, 8), [flatBitmap(16, 8, true)], {
+      spriteFlags: SpriteFlags.Sp1Padding | SpriteFlags.UseMask,
+    });
+    const files = createSpritesCodeGenerator('c').generate({ ...parameters, compressed: true });
+    const binaryFile = files.find((file) => file.fileType === 'binary');
+
+    expect(buildSpritesData(parameters)).toEqual(decompress(base64ToBytes(binaryFile?.content ?? '')));
+  });
+});
+
+describe('calculateSpritesMemoryUsage', () => {
+  it('counts sprites, frames and the bytes of the generated data', () => {
+    const parameters = makeParameters(singleFrameSprite('a', 8, 8), [flatBitmap(8, 8, true)], { spriteFlags: SpriteFlags.UseMask });
+
+    expect(calculateSpritesMemoryUsage(parameters)).toEqual({ spriteCount: 1, frameCount: 1, spriteBytes: 16, totalBytes: 16 });
   });
 });

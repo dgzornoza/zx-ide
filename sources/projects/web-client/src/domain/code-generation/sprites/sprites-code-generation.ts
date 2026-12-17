@@ -1,7 +1,7 @@
 import type { GeneratedFile } from 'src/domain/code-generation/code-generator-strategy';
-import { buildColumnBytes, buildPaddingBytes } from 'src/helpers/binary-builder-utils';
+import { buildColumnBytes, buildPaddingBytes, buildSpritesBinary } from 'src/helpers/binary-builder-utils';
 import { formatBytesAsDefb } from 'src/domain/code-generation/code-formatting';
-import { SpriteDefinition, SpritesMapModel } from 'src/shared/models/spriteDefinition';
+import { SpriteDefinition, SpriteFlags, SpritesMapModel } from 'src/shared/models/spriteDefinition';
 
 const PADDING_ROWS_ABOVE = 7;
 const PADDING_ROWS_BELOW = 8;
@@ -33,6 +33,14 @@ export interface SpritesCodeGeneratorParameters {
    * compressed blob instead of per-frame / per-column labels.
    */
   compressed?: boolean;
+}
+
+/** Options encoded in the `spriteFlags` bits. */
+export function readSpriteOptions(spriteFlags: number): { hasPadding: boolean; useMask: boolean } {
+  return {
+    hasPadding: (spriteFlags & SpriteFlags.Sp1Padding) !== 0,
+    useMask: (spriteFlags & SpriteFlags.UseMask) !== 0,
+  };
 }
 
 /** Creates the `.cfg` {@link GeneratedFile} entry for sprites. */
@@ -122,7 +130,11 @@ export function generateSpriteAsmBody(
 }
 
 /** Returns total binary data size (in bytes) for sprites output. */
-export function calculateSpritesDataByteCount(parameters: SpritesCodeGeneratorParameters, hasPadding: boolean, useMask: boolean): number {
+export function calculateSpritesDataByteCount(
+  parameters: Pick<SpritesCodeGeneratorParameters, 'sprites'>,
+  hasPadding: boolean,
+  useMask: boolean
+): number {
   return parameters.sprites.reduce((totalBytes, sprite) => {
     const frameCount = sprite.frames.length;
     const columns = Math.ceil(sprite.width / 8);
@@ -141,4 +153,30 @@ export function calculateSpritesDataByteCount(parameters: SpritesCodeGeneratorPa
 
     return totalBytes + topPaddingBytes + frameCount * columns * singleFrameColumnBytes;
   }, 0);
+}
+
+/** Uncompressed memory footprint of the sprites. */
+export interface SpritesMemoryUsage {
+  spriteCount: number;
+  frameCount: number;
+  spriteBytes: number;
+  totalBytes: number;
+}
+
+/** Returns the memory footprint of the sprites, mask and padding included: the same figures the generated files report. */
+export function calculateSpritesMemoryUsage(parameters: Omit<SpritesCodeGeneratorParameters, 'spriteBitmasks'>): SpritesMemoryUsage {
+  const { hasPadding, useMask } = readSpriteOptions(parameters.spriteFlags);
+  const spriteBytes = calculateSpritesDataByteCount(parameters, hasPadding, useMask);
+  return {
+    spriteCount: parameters.sprites.length,
+    frameCount: parameters.sprites.reduce((frameCount, sprite) => frameCount + sprite.frames.length, 0),
+    spriteBytes,
+    totalBytes: spriteBytes,
+  };
+}
+
+/** Builds the bytes of every sprite frame, mask and padding included. ZX0 compression takes them as input. */
+export function buildSpritesData(parameters: SpritesCodeGeneratorParameters): Uint8Array {
+  const { sprites, spriteBitmasks, spriteFlags } = parameters;
+  return buildSpritesBinary({ sprites, spriteBitmasks, ...readSpriteOptions(spriteFlags) });
 }

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import BinaryInputPanel from 'src/shared/components/BinaryInputPanel.vue';
-import CodeGenerationInfo from 'src/shared/components/CodeGenerationInfo.vue';
+import OutputNameField from 'src/shared/components/OutputNameField.vue';
+import PageLayout from 'src/shared/components/PageLayout.vue';
+import ProjectSection from 'src/shared/components/ProjectSection.vue';
 import SpritesEditorSection from 'src/shared/components/SpritesEditorSection.vue';
-import StatusBanner from 'src/shared/components/StatusBanner.vue';
+import SpritesResultsSection from 'src/shared/components/SpritesResultsSection.vue';
 import { ref } from 'vue';
 import { useCreateSprites } from './composables/useCreateSprites';
 
@@ -12,9 +14,11 @@ const {
   binaryText,
   outputName,
   codeGenerationType,
+  useZx0Compression,
   spriteFlags,
   activeSpriteIndex,
-  translate,
+  memoryUsage,
+  compressedByteCount,
   addSprite,
   removeSprite,
   updateSprite,
@@ -35,66 +39,41 @@ function handleAddFrame(spriteIndex: number) {
 </script>
 
 <template>
-  <div class="min-h-screen px-6 py-8">
-    <header class="w-full">
-      <div class="text-2xl font-semibold">
-        {{ translate('title') }}
-      </div>
-      <p class="mt-2 max-w-2xl text-sm text-[color:var(--ink-soft)]">
-        {{ translate('subtitle') }}
-      </p>
-    </header>
+  <PageLayout
+    translation-namespace="create-sprites"
+    :status="status"
+    :is-create-disabled="state.sprites.length === 0"
+    @create="generateCode"
+  >
+    <!-- Each "Add" click adds a frame to the active sprite -->
+    <BinaryInputPanel ref="binaryInputPanel" v-model:binary-text="binaryText" translation-namespace="create-sprites" @add="addFrame" />
 
-    <main class="mt-6 flex w-full flex-col gap-4">
-      <!-- Binary input panel: each "Add" click adds a frame to the active sprite -->
-      <BinaryInputPanel ref="binaryInputPanel" v-model:binary-text="binaryText" translation-namespace="create-sprites" @add="addFrame" />
+    <ProjectSection :code-generation-type="codeGenerationType" />
 
-      <!-- Project type info -->
-      <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-        <CodeGenerationInfo :code-generation-type="codeGenerationType" translation-namespace="create-sprites" />
-      </section>
+    <SpritesEditorSection
+      v-model:sprite-flags="spriteFlags"
+      :sprites="state.sprites"
+      :source-image="undefined"
+      :show-frame-coords="false"
+      :active-sprite-index="activeSpriteIndex"
+      translation-namespace="create-sprites"
+      @add-sprite="addSprite"
+      @remove-sprite="removeSprite"
+      @update-sprite="updateSprite"
+      @update-frame="updateSpriteFrame"
+      @add-frame="handleAddFrame"
+      @remove-frame="removeFrame"
+    />
 
-      <!-- Sprites collection -->
-      <SpritesEditorSection
-        v-model:sprite-flags="spriteFlags"
-        :sprites="state.sprites"
-        :source-image="undefined"
-        :show-frame-coords="false"
-        :active-sprite-index="activeSpriteIndex"
-        translation-namespace="create-sprites"
-        @add-sprite="addSprite"
-        @remove-sprite="removeSprite"
-        @update-sprite="updateSprite"
-        @update-frame="updateSpriteFrame"
-        @add-frame="handleAddFrame"
-        @remove-frame="removeFrame"
-      />
-    </main>
+    <SpritesResultsSection
+      v-if="memoryUsage.frameCount > 0"
+      :memory-usage="memoryUsage"
+      :is-compressed="useZx0Compression"
+      :compressed-byte-count="compressedByteCount"
+    />
 
-    <footer class="mt-6 w-full">
-      <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <StatusBanner :status="status" />
-        <div class="ml-auto flex items-center gap-3">
-          <label for="output-name" class="text-xs font-semibold">
-            {{ translate('outputNameLabel') }}
-          </label>
-          <input
-            id="output-name"
-            v-model="outputName"
-            type="text"
-            class="w-36 border border-[color:var(--input-border)] bg-[color:var(--input-bg)] px-3 py-2 font-mono text-sm text-[color:var(--input-ink)] focus:outline-none"
-            :placeholder="translate('outputNamePlaceholder')"
-          />
-          <button
-            class="inline-flex items-center gap-2 bg-[color:var(--button-bg)] px-5 py-3 text-sm font-semibold text-[color:var(--button-ink)] hover:bg-[color:var(--button-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-            type="button"
-            :disabled="state.sprites.length === 0"
-            @click="generateCode"
-          >
-            {{ translate('create') }}
-          </button>
-        </div>
-      </div>
-    </footer>
-  </div>
+    <template #create-fields>
+      <OutputNameField v-model="outputName" translation-namespace="create-sprites" />
+    </template>
+  </PageLayout>
 </template>

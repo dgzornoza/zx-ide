@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
+import SectionPanel from 'src/shared/components/SectionPanel.vue';
 import TileGallery from 'src/shared/components/TileGallery.vue';
 
 const translate = createTranslationPrefixFn('create-tiles');
@@ -14,18 +15,11 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-    <h2 class="text-sm font-semibold text-[color:var(--ink-soft)]">
-      {{ translate('sectionTiles') }}
-    </h2>
-    <p class="mt-2 text-xs text-[color:var(--ink-soft)]">
-      {{ translate('tilesHint') }}
-    </p>
-
+  <SectionPanel :title="translate('sectionTiles')" :hint="translate('tilesHint')">
     <TileGallery :previews="previews" :action-tooltip="translate('tileRemoveTooltip')" @tile-action="emit('removeTile', $event)" />
 
     <p v-if="previews.length === 0" class="mt-4 text-xs text-[color:var(--ink-soft)]">
       {{ translate('noTilesYet') }}
     </p>
-  </section>
+  </SectionPanel>
 </template>

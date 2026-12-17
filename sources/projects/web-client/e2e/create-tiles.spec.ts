@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openWebviewPage, sendToWebview, waitForSentMessage } from './support/webview-page';
+import { openWebviewPage, sendToWebview, sentBinaryByteCount, waitForSentMessage } from './support/webview-page';
 
 const crossTile = ['00011000', '00011000', '00011000', '11111111', '11111111', '00011000', '00011000', '00011000'].join('\n');
 
@@ -45,5 +45,26 @@ test.describe('create-tiles', () => {
     expect(asmFile?.content).toContain('defb $18,$18,$18,$FF,$FF,$18,$18,$18');
     await sendToWebview(page, { messageType: 'writeFilesResultFromExtension', success: false, error: 'Disk full' });
     await expect(page.getByRole('status')).toContainText('Disk full');
+  });
+
+  test('shows the memory of the tiles and the size of the compressed file it creates', async ({ page }) => {
+    await openWebviewPage(page, 'create-tiles', { projectType: 'z88dk' });
+    await page.getByLabel('Binary matrix').fill(crossTile);
+    await page.getByRole('button', { name: 'Add tile' }).click();
+
+    await expect(page.getByRole('region', { name: 'Project' })).toContainText('ZX0');
+    await expect(page.getByTestId('total-tiles')).toHaveText('1');
+    await expect(page.getByTestId('memory-total')).toHaveText('8 bytes');
+
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('compressed-size')).toHaveText(`${await sentBinaryByteCount(page)} bytes`);
+  });
+
+  test('shows an ASM project without compression', async ({ page }) => {
+    await openWebviewPage(page, 'create-tiles', { projectType: 'sjasmplus' });
+
+    const projectSection = page.getByRole('region', { name: 'Project' });
+    await expect(projectSection).toContainText('ASM');
+    await expect(projectSection).not.toContainText('ZX0');
   });
 });

@@ -50,7 +50,17 @@ function offsetCeiling(index: number, offsetLimit: number): number {
   return Math.max(INITIAL_OFFSET, Math.min(index, offsetLimit));
 }
 
-function optimize(inputData: Uint8Array, inputSize: number, skip: number, offsetLimit: number): OptimizeNode | undefined {
+/**
+ * Finds the optimal block chain. A generator that pauses after every input byte,
+ * so the caller decides whether to run it in one go or in slices: the search
+ * takes seconds for a payload of a few KB.
+ */
+function* optimize(
+  inputData: Uint8Array,
+  inputSize: number,
+  skip: number,
+  offsetLimit: number
+): Generator<void, OptimizeNode | undefined, void> {
   if (inputSize === 0) return undefined;
 
   const maxOffsetStart = offsetCeiling(inputSize - 1, offsetLimit);
@@ -121,9 +131,23 @@ function optimize(inputData: Uint8Array, inputSize: number, skip: number, offset
         }
       }
     }
+    yield;
   }
 
   return optimal[inputSize - 1];
+}
+
+/** Runs the whole search without pausing. */
+function optimizeAtOnce(inputData: Uint8Array, inputSize: number, skip: number, offsetLimit: number): OptimizeNode | undefined {
+  const search = optimize(inputData, inputSize, skip, offsetLimit);
+  let step = search.next();
+  while (!step.done) step = search.next();
+  return step.value;
+}
+
+/** Size in bytes of the compressed stream of an optimal block chain (+25 is the upstream constant). */
+function compressedByteCountOf(optimalBlock: OptimizeNode): number {
+  return Math.trunc((optimalBlock.bits + 25) / 8);
 }
 
 function compressForward(
@@ -136,12 +160,9 @@ function compressForward(
   const offsetLimit = quickMode ? MAX_OFFSET_ZX7 : MAX_OFFSET_ZX0;
   const invertMode = !classicMode;
 
-  const optimalBlock = optimize(inputData, inputSize, skip, offsetLimit);
+  const optimalBlock = optimizeAtOnce(inputData, inputSize, skip, offsetLimit);
   // `compress()` short-circuits empty input, so we always have a block here.
-  const rootBits = optimalBlock!.bits;
-
-  // Allocate a slightly oversized buffer (+25 is the upstream constant).
-  const outputSize = Math.trunc((rootBits + 25) / 8);
+  const outputSize = compressedByteCountOf(optimalBlock!);
   const outputData = new Uint8Array(outputSize);
 
   // Un-reverse the chain so we walk it forward when emitting.
@@ -412,6 +433,29 @@ export function compress(inputData: Uint8Array, options: { quick?: boolean } = {
   const data = inputData instanceof Uint8Array ? inputData : Uint8Array.from(inputData);
   if (data.length === 0) return { data: new Uint8Array(0), delta: 0 };
   return compressBlock(data, 0, false, false, options.quick ?? true);
+}
+
+/** Longest time the measurement blocks the page before it lets pending events run. */
+const MEASUREMENT_SLICE_MILLISECONDS = 12;
+
+/**
+ * Returns the size in bytes that {@link compress} (quick mode) gives for
+ * `inputData`, without blocking the page: the search runs in short slices.
+ * Resolves to `undefined` once `signal` is aborted.
+ */
+export async function measureCompressedByteCount(inputData: Uint8Array, signal: AbortSignal): Promise<number | undefined> {
+  if (inputData.length === 0) return 0;
+
+  const search = optimize(inputData, inputData.length, 0, MAX_OFFSET_ZX7);
+  while (!signal.aborted) {
+    const sliceEnd = performance.now() + MEASUREMENT_SLICE_MILLISECONDS;
+    while (performance.now() < sliceEnd) {
+      const step = search.next();
+      if (step.done) return compressedByteCountOf(step.value!);
+    }
+    await new Promise((resolve) => setTimeout(resolve));
+  }
+  return undefined;
 }
 
 /**

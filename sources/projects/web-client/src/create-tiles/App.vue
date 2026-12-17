@@ -1,61 +1,49 @@
 <script setup lang="ts">
-import StatusBanner from 'src/shared/components/StatusBanner.vue';
 import BinaryInputPanel from 'src/shared/components/BinaryInputPanel.vue';
-import CodeGenerationInfo from 'src/shared/components/CodeGenerationInfo.vue';
+import OutputNameField from 'src/shared/components/OutputNameField.vue';
+import PageLayout from 'src/shared/components/PageLayout.vue';
+import ProjectSection from 'src/shared/components/ProjectSection.vue';
+import TilesResultsSection from 'src/shared/components/TilesResultsSection.vue';
 import TilesSection from './components/TilesSection.vue';
 import { useCreateTiles } from './composables/useCreateTiles';
 
-const { state, status, binaryText, outputName, codeGenerationType, translate, addTile, removeTile, generateCode } = useCreateTiles();
+const {
+  state,
+  status,
+  binaryText,
+  outputName,
+  codeGenerationType,
+  useZx0Compression,
+  memoryUsage,
+  compressedByteCount,
+  addTile,
+  removeTile,
+  generateCode,
+} = useCreateTiles();
 </script>
 
 <template>
-  <div class="min-h-screen px-6 py-8">
-    <header class="w-full">
-      <div class="text-2xl font-semibold">
-        {{ translate('title') }}
-      </div>
-      <p class="mt-2 max-w-2xl text-sm text-[color:var(--ink-soft)]">
-        {{ translate('subtitle') }}
-      </p>
-    </header>
+  <PageLayout
+    translation-namespace="create-tiles"
+    :status="status"
+    :is-create-disabled="state.tiles.previews.length === 0"
+    @create="generateCode"
+  >
+    <BinaryInputPanel v-model:binary-text="binaryText" translation-namespace="create-tiles" @add="addTile" />
 
-    <main class="mt-6 flex w-full flex-col gap-4">
-      <!-- Binary input panel with live preview and Add button -->
-      <BinaryInputPanel v-model:binary-text="binaryText" translation-namespace="create-tiles" @add="addTile" />
+    <ProjectSection :code-generation-type="codeGenerationType" />
 
-      <!-- Project type info -->
-      <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-        <CodeGenerationInfo :code-generation-type="codeGenerationType" translation-namespace="create-tiles" />
-      </section>
+    <TilesSection :previews="state.tiles.previews" @remove-tile="removeTile" />
 
-      <!-- Tiles collection -->
-      <TilesSection :previews="state.tiles.previews" @remove-tile="removeTile" />
-    </main>
+    <TilesResultsSection
+      v-if="memoryUsage.tileCount > 0"
+      :memory-usage="memoryUsage"
+      :is-compressed="useZx0Compression"
+      :compressed-byte-count="compressedByteCount"
+    />
 
-    <footer class="mt-6 w-full">
-      <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <StatusBanner :status="status" />
-        <div class="ml-auto flex items-center gap-3">
-          <label for="output-name" class="text-xs font-semibold">
-            {{ translate('outputNameLabel') }}
-          </label>
-          <input
-            id="output-name"
-            v-model="outputName"
-            type="text"
-            class="w-36 border border-[color:var(--input-border)] bg-[color:var(--input-bg)] px-3 py-2 font-mono text-sm text-[color:var(--input-ink)] focus:outline-none"
-            :placeholder="translate('outputNamePlaceholder')"
-          />
-          <button
-            class="inline-flex items-center gap-2 bg-[color:var(--button-bg)] px-5 py-3 text-sm font-semibold text-[color:var(--button-ink)] hover:bg-[color:var(--button-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-            type="button"
-            :disabled="state.tiles.previews.length === 0"
-            @click="generateCode"
-          >
-            {{ translate('create') }}
-          </button>
-        </div>
-      </div>
-    </footer>
-  </div>
+    <template #create-fields>
+      <OutputNameField v-model="outputName" translation-namespace="create-tiles" />
+    </template>
+  </PageLayout>
 </template>

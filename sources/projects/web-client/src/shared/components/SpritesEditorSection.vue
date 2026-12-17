@@ -3,6 +3,7 @@ import { TypeEnumHelpers } from 'src/helpers/type-utils';
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
 import { SpriteChanges, SpriteDefinition, SpriteFlags, SpriteFrameChanges } from 'src/shared/models/spriteDefinition';
 import { computed } from 'vue';
+import SectionPanel from './SectionPanel.vue';
 import SpriteEditorItem from './SpriteEditorItem.vue';
 
 // `showFrameCoords` defaults to `true`. Using `withDefaults` keeps the prop
@@ -77,14 +78,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-    <h2 class="text-sm font-semibold text-[color:var(--ink-soft)]">
-      {{ translate('sectionSprites') }}
-    </h2>
-    <p class="mt-2 text-xs text-[color:var(--ink-soft)]">
-      {{ translate('spritesHint') }}
-    </p>
-
+  <SectionPanel :title="translate('sectionSprites')" :hint="translate('spritesHint')">
     <!-- Sprite flags -->
     <div class="mt-4 flex flex-wrap gap-4">
       <label class="inline-flex cursor-pointer items-center gap-2 text-xs" :title="translate('spriteSp1PaddingTooltip')">
@@ -121,5 +115,5 @@ const emit = defineEmits<{
     >
       {{ translate('addSprite') }}
     </button>
-  </section>
+  </SectionPanel>
 </template>

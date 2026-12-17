@@ -19,6 +19,7 @@ import { defineComponent, h } from 'vue';
 import { createVsCodeBridge } from 'src/bridge/vscode';
 import { DomainError } from 'src/domain/domain-error';
 import { extractTilesFromPng, extractTilesFromZxpFile } from 'src/helpers/image-utils';
+import { compress } from 'src/helpers/zx0-compress';
 
 vi.mock('src/helpers/image-utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('src/helpers/image-utils')>();
@@ -67,8 +68,11 @@ interface TilesApi {
       tileCount: number;
       bitmapBytes: number;
       attributeBytes: number;
+      totalBytes: number;
     };
   };
+  compressedByteCount: { value: number | undefined };
+  toggleTileExclusion(tileIndex: number): void;
   showAssetRequestError(error: unknown): void;
 }
 
@@ -269,6 +273,7 @@ describe('useExtractTiles', () => {
       tileCount: 4,
       bitmapBytes: 32,
       attributeBytes: 0,
+      totalBytes: 32,
     });
   });
 
@@ -287,6 +292,7 @@ describe('useExtractTiles', () => {
       tileCount: 5,
       bitmapBytes: 40,
       attributeBytes: 5,
+      totalBytes: 45,
     });
   });
 
@@ -305,7 +311,24 @@ describe('useExtractTiles', () => {
       tileCount: 4,
       bitmapBytes: 32,
       attributeBytes: 4,
+      totalBytes: 36,
     });
+  });
+
+  it('measures the compressed size of the included tiles', async () => {
+    const { api } = setupHarness();
+    mockedExtractTilesFromPng.mockResolvedValue({
+      count: 2,
+      columns: 2,
+      previews: ['', ''],
+      inkBitmaps: [new Array(64).fill(true), Array.from({ length: 64 }, (_, pixelIndex) => pixelIndex % 3 === 0)],
+    });
+
+    await api.setSourceImage('hud.png', new Uint8Array([0x01]));
+    await vi.waitFor(() => expect(api.compressedByteCount.value).toBeDefined());
+    api.toggleTileExclusion(1);
+
+    await vi.waitFor(() => expect(api.compressedByteCount.value).toBe(compress(new Uint8Array(8).fill(0xff)).data.length));
   });
 
   it('restores the tile size and exclusions of a valid .cfg file', async () => {

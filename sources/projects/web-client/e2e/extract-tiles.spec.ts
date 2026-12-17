@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFixture } from './support/fixtures';
-import { loadWorkspaceAsset, openWebviewPage, sendToWebview, waitForSentMessage } from './support/webview-page';
+import { loadWorkspaceAsset, openWebviewPage, sendToWebview, sentBinaryByteCount, waitForSentMessage } from './support/webview-page';
 
 const tilesImage = readFixture('tiles-16x16.png');
 
@@ -59,5 +59,37 @@ test.describe('extract-tiles', () => {
     expect(writeFiles.codeFiles.every((file) => file.fileName.startsWith('assets/'))).toBe(true);
     await sendToWebview(page, { messageType: 'writeFilesResultFromExtension', success: true });
     await expect(page.getByRole('status')).toHaveText('Files saved to your workspace.');
+  });
+
+  test('shows the memory of the tiles and the size of the compressed file it creates', async ({ page }) => {
+    await openWebviewPage(page, 'extract-tiles', { projectType: 'z88dk' });
+    await loadWorkspaceAsset(page, 'assets/tiles-16x16.png', tilesImage);
+
+    await expect(page.getByRole('region', { name: 'Project' })).toContainText('ZX0');
+    await expect(page.getByTestId('memory-tiles')).toHaveText('32 bytes');
+    await expect(page.getByTestId('memory-total')).toHaveText('32 bytes');
+
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('compressed-size')).toHaveText(`${await sentBinaryByteCount(page)} bytes`);
+  });
+
+  test('adds the attributes of a ZX-Paintbrush image to the total memory', async ({ page }) => {
+    const paintbrushImage = ['ZX-Paintbrush image', '', ...Array.from({ length: 8 }, () => '1111000011110000'), '', '07 46', ''].join('\n');
+    await openWebviewPage(page, 'extract-tiles', { projectType: 'sjasmplus' });
+
+    await loadWorkspaceAsset(page, 'assets/tiles.zxp', Buffer.from(paintbrushImage));
+
+    await expect(page.getByTestId('memory-tiles')).toHaveText('16 bytes');
+    await expect(page.getByTestId('memory-attributes')).toHaveText('2 bytes');
+    await expect(page.getByTestId('memory-total')).toHaveText('18 bytes');
+    await expect(page.getByTestId('compressed-size')).toBeHidden();
+  });
+
+  test('shows an ASM project without compression', async ({ page }) => {
+    await openWebviewPage(page, 'extract-tiles', { projectType: 'sjasmplus' });
+
+    const projectSection = page.getByRole('region', { name: 'Project' });
+    await expect(projectSection).toContainText('ASM');
+    await expect(projectSection).not.toContainText('ZX0');
   });
 });

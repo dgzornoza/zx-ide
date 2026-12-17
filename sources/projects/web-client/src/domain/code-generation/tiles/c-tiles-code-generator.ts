@@ -1,4 +1,4 @@
-import { buildAttributeBytes, buildTilesBinary } from 'src/helpers/binary-builder-utils';
+import { buildAttributeBytes } from 'src/helpers/binary-builder-utils';
 import { bytesToBase64 } from 'src/helpers/binary-utils';
 import { formatAttributeBytesAsDefb, formatBytesAsDefb } from 'src/domain/code-generation/code-formatting';
 import { toCodeIdentifier, toMacroGuard } from 'src/helpers/string-utils';
@@ -7,6 +7,7 @@ import { buildDataSizeComment } from 'src/domain/code-generation/code-formatting
 import { CodeGeneratorStrategy, GeneratedFile } from 'src/domain/code-generation/code-generator-strategy';
 import {
   buildMapFile,
+  buildTilesData,
   calculateTilesDataByteCount,
   getIncludedTileIndices,
   TilesCodeGeneratorParameters,
@@ -56,13 +57,7 @@ export class CTilesCodeGeneratorStrategy implements CodeGeneratorStrategy<TilesC
     const includedIndices = getIncludedTileIndices(parameters);
     const hasAttributes = (parameters.tiles.attributes?.length ?? 0) > 0;
 
-    const rawBytes = buildTilesBinary({
-      inkBitmaps: parameters.tiles.inkBitmaps,
-      tileWidth: parameters.tiles.tileWidth,
-      tileHeight: parameters.tiles.tileHeight,
-      attributes: parameters.tiles.attributes,
-      includedIndices,
-    });
+    const rawBytes = buildTilesData(parameters);
 
     // ZX0-compress the raw payload in the webview. The base64-encoded
     // compressed bytes travel through the DTO and are written to disk
@@ -195,16 +190,10 @@ export class CTilesCodeGeneratorStrategy implements CodeGeneratorStrategy<TilesC
     const dataByteCount = calculateTilesDataByteCount(parameters, includedIndices);
     const dataSizeComment = buildDataSizeComment(dataByteCount);
 
-    // `buildTilesBinary` produces canonical bytes in contiguous layout
+    // `buildTilesData` produces canonical bytes in contiguous layout
     // (all bitmaps, then all attributes). Slice per-tile from the bitmap
     // section; the attribute block is emitted separately below.
-    const rawBytes = buildTilesBinary({
-      inkBitmaps: tiles.inkBitmaps,
-      tileWidth: tiles.tileWidth,
-      tileHeight: tiles.tileHeight,
-      attributes: tiles.attributes,
-      includedIndices,
-    });
+    const rawBytes = buildTilesData(parameters);
     const bytesPerTile = Math.ceil(tiles.tileWidth / 8) * tiles.tileHeight;
     // Contiguous layout: each tile's bitmap occupies exactly `bytesPerTile` bytes.
     const tileStride = bytesPerTile;

@@ -1,4 +1,3 @@
-import { SpriteFlags } from 'src/shared/models/spriteDefinition';
 import { toCodeIdentifier } from 'src/helpers/string-utils';
 import { buildDataSizeComment } from 'src/domain/code-generation/code-formatting';
 import { CodeGeneratorStrategy, GeneratedFile } from 'src/domain/code-generation/code-generator-strategy';
@@ -6,6 +5,7 @@ import {
   buildMapFile,
   calculateSpritesDataByteCount,
   generateSpriteAsmBody,
+  readSpriteOptions,
   SpritesCodeGeneratorParameters,
 } from 'src/domain/code-generation/sprites/sprites-code-generation';
 
@@ -17,8 +17,7 @@ import {
 export class AsmSpritesCodeGeneratorStrategy implements CodeGeneratorStrategy<SpritesCodeGeneratorParameters> {
   generate(parameters: SpritesCodeGeneratorParameters): GeneratedFile[] {
     const id = toCodeIdentifier(parameters.name);
-    const hasPadding = (parameters.spriteFlags & SpriteFlags.Sp1Padding) !== 0;
-    const useMask = (parameters.spriteFlags & SpriteFlags.UseMask) !== 0;
+    const { hasPadding, useMask } = readSpriteOptions(parameters.spriteFlags);
 
     const dataByteCount = calculateSpritesDataByteCount(parameters, hasPadding, useMask);
     const dataSizeComment = buildDataSizeComment(dataByteCount);

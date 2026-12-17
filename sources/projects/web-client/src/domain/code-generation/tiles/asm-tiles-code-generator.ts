@@ -1,10 +1,11 @@
-import { buildAttributeBytes, buildTilesBinary } from 'src/helpers/binary-builder-utils';
+import { buildAttributeBytes } from 'src/helpers/binary-builder-utils';
 import { formatAttributeBytesAsDefb, formatBytesAsDefb } from 'src/domain/code-generation/code-formatting';
 import { toCodeIdentifier } from 'src/helpers/string-utils';
 import { buildDataSizeComment } from 'src/domain/code-generation/code-formatting';
 import { CodeGeneratorStrategy, GeneratedFile } from 'src/domain/code-generation/code-generator-strategy';
 import {
   buildMapFile,
+  buildTilesData,
   calculateTilesDataByteCount,
   getIncludedTileIndices,
   TilesCodeGeneratorParameters,
@@ -13,7 +14,7 @@ import {
 /**
  * Generates tiles for a sjasmplus assembly language.
  *
- * Computes tile bytes once via {@link buildTilesBinary} (shared with the
+ * Computes tile bytes once via {@link buildTilesData} (shared with the
  * compressed-mode generator) and emits them as `defb` directives for the
  * pure-ASM sjasmplus target. Produces a `.cfg` file and a single
  * sjasmplus assembly file (`.asm`).
@@ -28,13 +29,7 @@ export class AsmTilesCodeGeneratorStrategy implements CodeGeneratorStrategy<Tile
     const dataByteCount = calculateTilesDataByteCount(parameters, includedIndices);
     const dataSizeComment = buildDataSizeComment(dataByteCount);
 
-    const rawBytes = buildTilesBinary({
-      inkBitmaps: tiles.inkBitmaps,
-      tileWidth: tiles.tileWidth,
-      tileHeight: tiles.tileHeight,
-      attributes: tiles.attributes,
-      includedIndices,
-    });
+    const rawBytes = buildTilesData(parameters);
     const bytesPerTile = Math.ceil(tiles.tileWidth / 8) * tiles.tileHeight;
     // Contiguous layout: each tile's bitmap occupies exactly `bytesPerTile` bytes.
     const tileStride = bytesPerTile;

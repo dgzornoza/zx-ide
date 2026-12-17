@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { parseIntegerInput, showInputValue } from 'src/helpers/integer-input';
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
+import SectionPanel from 'src/shared/components/SectionPanel.vue';
 import TileGallery from 'src/shared/components/TileGallery.vue';
 import { TilesModel } from 'src/shared/models/tilesDefinition';
 
@@ -27,14 +28,7 @@ const updateTileSize = (event: Event, setTileSize: (value: number) => void) => {
 </script>
 
 <template>
-  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-    <h2 class="text-sm font-semibold text-[color:var(--ink-soft)]">
-      {{ translate('sectionTiles') }}
-    </h2>
-    <p class="mt-2 text-xs text-[color:var(--ink-soft)]">
-      {{ translate('tilesHint') }}
-    </p>
-
+  <SectionPanel :title="translate('sectionTiles')" :hint="translate('tilesHint')">
     <!-- tile size inputs + count indicator -->
     <div class="mt-4 flex flex-wrap items-end gap-4">
       <div class="flex flex-col gap-1">
@@ -84,5 +78,5 @@ const updateTileSize = (event: Event, setTileSize: (value: number) => void) => {
       :undo-tooltip="translate('tileIncludeTooltip')"
       @tile-action="emit('toggleTileExclusion', $event)"
     />
-  </section>
+  </SectionPanel>
 </template>

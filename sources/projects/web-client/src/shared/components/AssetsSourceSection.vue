@@ -2,6 +2,7 @@
 import type { AssetsEntry } from 'externalShared/extract-graphics/extract-graphics-dtos';
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
+import SectionPanel from './SectionPanel.vue';
 
 const props = defineProps<{
   /** i18n namespace, e.g. "extract-sprites" — reserved for future per-page overrides. */
@@ -48,11 +49,7 @@ function onSelectionChange(event: Event) {
 </script>
 
 <template>
-  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-    <h2 class="text-sm font-semibold text-[color:var(--ink-soft)]">
-      {{ translate('sectionSource') }}
-    </h2>
-
+  <SectionPanel :title="translate('sectionSource')">
     <div class="mt-4 space-y-4">
       <!-- Missing-assets banner (shown only when `missing === true`) -->
       <div
@@ -108,5 +105,5 @@ function onSelectionChange(event: Event) {
         </p>
       </div>
     </div>
-  </section>
+  </SectionPanel>
 </template>

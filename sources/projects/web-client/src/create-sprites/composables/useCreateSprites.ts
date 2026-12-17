@@ -2,9 +2,15 @@ import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
 import { useProjectTypeLock } from 'src/shared/composables/useProjectTypeLock';
 import { useGeneratedFilesWriter } from 'src/shared/composables/useGeneratedFilesWriter';
 import { createSpritesCodeGenerator } from 'src/domain/code-generation/sprites/sprites-code-generator-factory';
-import type { SpritesCodeGeneratorParameters } from 'src/domain/code-generation/sprites/sprites-code-generation';
-import { SpriteChanges, SpriteDefinition, SpriteFlags, SpriteFrameChanges } from 'src/shared/models/spriteDefinition';
-import { reactive, ref } from 'vue';
+import {
+  buildSpritesData,
+  calculateSpritesMemoryUsage,
+  type SpritesCodeGeneratorParameters,
+} from 'src/domain/code-generation/sprites/sprites-code-generation';
+import { useCompressedByteCount } from 'src/shared/composables/useCompressedByteCount';
+import { useSpriteList } from 'src/shared/composables/useSpriteList';
+import { SpriteDefinition, SpriteFlags } from 'src/shared/models/spriteDefinition';
+import { computed, reactive, ref } from 'vue';
 
 export function useCreateSprites() {
   const translate = createTranslationPrefixFn('create-sprites');
@@ -21,6 +27,31 @@ export function useCreateSprites() {
   const spriteFlags = ref<number>(SpriteFlags.None);
   /** Index of the sprite that receives the next "Add" from the BinaryInputPanel. */
   const activeSpriteIndex = ref(-1);
+
+  const { updateSprite, updateSpriteFrame, removeSpriteFrame: removeFrame } = useSpriteList(state.sprites);
+
+  const spritesWithFrames = computed(() => state.sprites.filter((sprite) => sprite.frames.length > 0));
+
+  /** Frames are reduced to (0, 0): their pixels come from the bitmaps attached by addFrame(), not from a source image. */
+  const generatorParameters = computed<SpritesCodeGeneratorParameters>(() => ({
+    name: outputName.value.trim() || 'sprites',
+    sprites: spritesWithFrames.value.map((sprite) => ({
+      _id: sprite._id,
+      name: sprite.name || sprite._id || '',
+      width: sprite.width,
+      height: sprite.height,
+      frames: sprite.frames.map(() => ({ x: 0, y: 0 })),
+    })),
+    spriteFlags: spriteFlags.value,
+    spriteBitmasks: spritesWithFrames.value.map((sprite) => sprite.frames.map((frame) => frame.bitmap?.inkBitmap ?? [])),
+    compressed: useZx0Compression.value,
+  }));
+
+  const memoryUsage = computed(() => calculateSpritesMemoryUsage(generatorParameters.value));
+
+  const compressedByteCount = useCompressedByteCount(() =>
+    useZx0Compression.value && spritesWithFrames.value.length > 0 ? buildSpritesData(generatorParameters.value) : undefined
+  );
 
   function addSprite() {
     const newSprite: SpriteDefinition = {
@@ -43,26 +74,6 @@ export function useCreateSprites() {
     } else if (activeSpriteIndex.value >= state.sprites.length) {
       activeSpriteIndex.value = state.sprites.length - 1;
     }
-  }
-
-  /** Applies the fields edited in the sprite editor to the sprite at the given index. */
-  function updateSprite(spriteIndex: number, changes: SpriteChanges) {
-    const sprite = state.sprites[spriteIndex];
-    if (!sprite) return;
-    Object.assign(sprite, changes);
-  }
-
-  /** Applies the coordinates edited in the sprite editor to one frame. */
-  function updateSpriteFrame(spriteIndex: number, frameIndex: number, changes: SpriteFrameChanges) {
-    const frame = state.sprites[spriteIndex]?.frames[frameIndex];
-    if (!frame) return;
-    Object.assign(frame, changes);
-  }
-
-  function removeFrame(spriteIndex: number, frameIndex: number) {
-    const sprite = state.sprites[spriteIndex];
-    if (!sprite) return;
-    sprite.frames.splice(frameIndex, 1);
   }
 
   /**
@@ -109,34 +120,13 @@ export function useCreateSprites() {
   }
 
   async function generateCode() {
-    const sprites = state.sprites.filter((sprite) => sprite.frames.length > 0);
-
-    if (sprites.length === 0) {
+    if (spritesWithFrames.value.length === 0) {
       setStatus('error', translate('errorNoSprites'));
       return;
     }
 
-    // Build SpritesCodeGeneratorParameters. Each frame is reduced to (x=0, y=0)
-    // because the pixel data lives in spriteBitmasks, which we derive from
-    // the per-frame bitmap attached by addFrame().
-    const generatorParameters: SpritesCodeGeneratorParameters = {
-      name: outputName.value.trim() || 'sprites',
-      sprites: sprites.map((sprite) => ({
-        _id: sprite._id,
-        name: sprite.name || sprite._id || '',
-        width: sprite.width,
-        height: sprite.height,
-        frames: sprite.frames.map(() => ({ x: 0, y: 0 })),
-      })),
-      spriteFlags: spriteFlags.value,
-      spriteBitmasks: sprites.map((sprite) => sprite.frames.map((frame) => frame.bitmap?.inkBitmap ?? [])),
-      compressed: useZx0Compression.value,
-    };
-
     const generator = createSpritesCodeGenerator(codeGenerationType.value);
-    const codeFiles = generator.generate(generatorParameters);
-
-    writeFiles(codeFiles);
+    writeFiles(generator.generate(generatorParameters.value));
   }
 
   return {
@@ -150,6 +140,8 @@ export function useCreateSprites() {
     isZx0CompressionReadOnly,
     spriteFlags,
     activeSpriteIndex,
+    memoryUsage,
+    compressedByteCount,
     translate,
     addSprite,
     removeSprite,

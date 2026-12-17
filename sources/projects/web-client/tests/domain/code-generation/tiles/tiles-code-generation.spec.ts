@@ -14,10 +14,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildMapFile,
+  buildTilesData,
   calculateTilesDataByteCount,
+  calculateTilesMemoryUsage,
   getIncludedTileIndices,
   TilesCodeGeneratorParameters,
 } from 'src/domain/code-generation/tiles/tiles-code-generation';
+import { createTilesCodeGenerator } from 'src/domain/code-generation/tiles/tiles-code-generator-factory';
+import { base64ToBytes } from 'src/helpers/binary-utils';
+import { decompress } from 'src/helpers/zx0-compress';
+
 import { makeTilesModel } from '../../../test-utils/builders';
 
 /** Minimal valid {@link TilesCodeGeneratorParameters} fixture for the tests. */
@@ -122,5 +128,23 @@ describe('buildMapFile', () => {
       tileHeight: 8,
       excluded: [],
     });
+  });
+});
+
+describe('buildTilesData', () => {
+  it('builds the bytes the C generator compresses into the .bin file', () => {
+    const tiles = makeTilesModel({ excludedSet: new Set([0]) });
+    const files = createTilesCodeGenerator('c').generate({ name: 'hud', tiles, compressed: true });
+    const binaryFile = files.find((file) => file.fileType === 'binary');
+
+    expect(buildTilesData({ name: 'hud', tiles })).toEqual(decompress(base64ToBytes(binaryFile?.content ?? '')));
+  });
+});
+
+describe('calculateTilesMemoryUsage', () => {
+  it('splits the memory of the included tiles into bitmap and attribute bytes', () => {
+    const tiles = makeTilesModel({ excludedSet: new Set([0]) });
+
+    expect(calculateTilesMemoryUsage({ name: 'hud', tiles })).toEqual({ tileCount: 1, bitmapBytes: 8, attributeBytes: 1, totalBytes: 9 });
   });
 });
