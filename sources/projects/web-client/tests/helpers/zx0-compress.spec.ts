@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { compress, decompress, MAX_OFFSET_ZX0, MAX_OFFSET_ZX7, measureCompressedByteCount } from 'src/helpers/zx0-compress';
 
@@ -149,10 +149,14 @@ describe('measureCompressedByteCount', () => {
 
   it('returns undefined when the measurement is aborted', async () => {
     const abortController = new AbortController();
+    // Every reading of the clock ends the slice, so the measurement is still running when it is aborted.
+    let currentTime = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (currentTime += 1000));
 
     const measurement = measureCompressedByteCount(payload, abortController.signal);
     abortController.abort();
 
     expect(await measurement).toBeUndefined();
+    clock.mockRestore();
   });
 });

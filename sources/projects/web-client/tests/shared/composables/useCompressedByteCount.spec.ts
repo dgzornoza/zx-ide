@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, shallowRef } from 'vue';
+import { defineComponent, h, nextTick, shallowRef, watch } from 'vue';
 
 import { compress } from 'src/helpers/zx0-compress';
 import { useCompressedByteCount } from 'src/shared/composables/useCompressedByteCount';
@@ -33,11 +33,12 @@ describe('useCompressedByteCount', () => {
     const { data, compressedByteCount } = setupHarness(firstData);
     await vi.waitFor(() => expect(compressedByteCount.value).toBeDefined());
 
-    data.value = secondData;
-    await nextTick();
+    const shownSizes: (number | undefined)[] = [];
+    watch(compressedByteCount, (byteCount) => shownSizes.push(byteCount), { flush: 'sync' });
 
-    expect(compressedByteCount.value).toBeUndefined();
-    await vi.waitFor(() => expect(compressedByteCount.value).toBe(compress(secondData).data.length));
+    data.value = secondData;
+
+    await vi.waitFor(() => expect(shownSizes).toEqual([undefined, compress(secondData).data.length]));
   });
 
   it('never shows the size of data replaced while it was being measured', async () => {
