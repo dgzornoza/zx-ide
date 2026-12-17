@@ -42,7 +42,7 @@ Do not load it for the `playwright-cli` skill. That skill lives in `.claude/skil
 - **Fixtures** live in `e2e/fixtures/` (`tiles-16x16.png`: four 8x8 tiles; `map-4x2.json` + `tiles-16x16.asm`: a Tiled map and its tileset). Read them with `readFixture` / `fixturePath` from `e2e/support/fixtures.ts`. Add a fixture only when no existing one fits.
 - **Shared helpers live in `e2e/support/`.** Add a helper there when two specs need the same step; keep conditionals out of the tests.
 - **Locators** follow `.ai/rules/gov-testing.md`: `getByRole`, `getByLabel`, `getByText`, `getByTestId` (`data-test`). Repeated texts ("Name", "Add frame", "Remove", "Create") need `{ exact: true }` or a scope (`getByTestId('binary-input-panel').getByRole(...)`).
-- **If the element has no accessible name and no `data-test`, add one in the Vue template before writing the test** (`data-test` in kebab-case, or `aria-label` with the same translated text as its `title`). State the added hooks in the reply. Existing hooks: `missing-assets-banner`, `configuration-label`, `memory-attributes`, `tiles-count`, `total-tiles`, `tile-gallery`, `map-preview`, `binary-input-panel`.
+- **If the element has no accessible name and no `data-test`, add one in the Vue template before writing the test** (`data-test` in kebab-case, or `aria-label` with the same translated text as its `title`). State the added hooks in the reply. Existing hooks: `missing-assets-banner`, `configuration-label`, `memory-tiles`, `memory-attributes`, `memory-sprites`, `memory-total`, `compressed-size`, `tiles-count`, `total-tiles`, `total-sprites`, `total-frames`, `tile-gallery`, `map-preview`, `binary-input-panel`.
 
 ## Screenshots
 

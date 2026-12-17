@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { CodeGenerationType } from 'externalShared/extract-graphics/extract-graphics-dtos';
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
-import CodeGenerationInfo from 'src/shared/components/CodeGenerationInfo.vue';
+import CodeGenerationInfo from './CodeGenerationInfo.vue';
+import SectionPanel from './SectionPanel.vue';
 
 const props = defineProps<{
   translationNamespace: string;
@@ -49,10 +50,7 @@ function onMapFileChange(event: Event) {
 </script>
 
 <template>
-  <section class="w-full border border-[color:var(--border)] bg-[color:var(--card)] p-4">
-    <h2 class="text-sm font-semibold text-[color:var(--ink-soft)]">
-      {{ translate('sectionSource') }}
-    </h2>
+  <SectionPanel :title="translate('sectionSource')">
     <div class="mt-4 space-y-4">
       <!-- PNG image input -->
       <div>
@@ -104,7 +102,7 @@ function onMapFileChange(event: Event) {
       </div>
 
       <!-- Project type info -->
-      <CodeGenerationInfo :code-generation-type="codeGenerationType ?? 'c'" :translation-namespace="translationNamespace" />
+      <CodeGenerationInfo :code-generation-type="codeGenerationType ?? 'c'" />
     </div>
-  </section>
+  </SectionPanel>
 </template>

@@ -1,35 +1,27 @@
 <script setup lang="ts">
 import type { CodeGenerationType } from 'externalShared/extract-graphics/extract-graphics-dtos';
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
+import { computed } from 'vue';
+import DataRow from './DataRow.vue';
 
 const props = defineProps<{
-  translationNamespace: string;
   codeGenerationType: CodeGenerationType;
 }>();
 
-const translate = createTranslationPrefixFn(props.translationNamespace);
+const translate = createTranslationPrefixFn('codeGenerationInfo');
 
 /** ZX0 compression only applies to C (z88dk) projects. */
-const showCompression = props.codeGenerationType === 'c';
+const showCompression = computed(() => props.codeGenerationType === 'c');
 </script>
 
 <template>
   <div>
     <dl class="space-y-1 text-sm">
-      <div class="flex items-baseline gap-3">
-        <dt class="w-32 shrink-0 text-xs font-semibold">
-          {{ translate('projectTypeLabel') }}
-        </dt>
-        <dd class="font-mono">
-          {{ codeGenerationType === 'c' ? translate('projectTypeC') : translate('projectTypeAsm') }}
-        </dd>
-      </div>
-      <div v-if="showCompression" class="flex items-baseline gap-3">
-        <dt class="w-32 shrink-0 text-xs font-semibold">
-          {{ translate('compressionLabel') }}
-        </dt>
-        <dd class="font-mono">ZX0</dd>
-      </div>
+      <DataRow
+        :label="translate('projectTypeLabel')"
+        :value="codeGenerationType === 'c' ? translate('projectTypeC') : translate('projectTypeAsm')"
+      />
+      <DataRow v-if="showCompression" :label="translate('compressionLabel')" value="ZX0" />
     </dl>
     <p class="mt-2 text-xs text-[color:var(--ink-soft)]">
       {{ translate('projectTypeReadOnlyHint') }}

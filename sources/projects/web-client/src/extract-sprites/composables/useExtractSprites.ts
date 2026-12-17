@@ -1,14 +1,16 @@
-import { FileEntry } from 'externalShared/extract-graphics/extract-graphics-dtos';
 import { basenameFromPath } from 'src/helpers/file-utils';
 import { imageBytesToFile } from 'src/helpers/image-utils';
-import { DomainError } from 'src/domain/domain-error';
 import { createTranslationPrefixFn } from 'src/helpers/vue-utils';
+import { buildSpritesData, calculateSpritesMemoryUsage } from 'src/domain/code-generation/sprites/sprites-code-generation';
 import { createSpritesCodeGenerator } from 'src/domain/code-generation/sprites/sprites-code-generator-factory';
 import { parseSpritesConfiguration } from 'src/domain/graphics-configuration/sprites-configuration';
+import { useAssetRequestErrors } from 'src/shared/composables/useAssetRequestErrors';
+import { useCompressedByteCount } from 'src/shared/composables/useCompressedByteCount';
 import { useProjectTypeLock } from 'src/shared/composables/useProjectTypeLock';
 import { useGeneratedFilesWriter } from 'src/shared/composables/useGeneratedFilesWriter';
-import { SpriteChanges, SpriteDefinition, SpriteFlags, SpriteFrameChanges } from 'src/shared/models/spriteDefinition';
-import { onMounted, reactive, ref } from 'vue';
+import { useSpriteList } from 'src/shared/composables/useSpriteList';
+import { SpriteDefinition, SpriteFlags } from 'src/shared/models/spriteDefinition';
+import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { convertZxpFileToImageFile, extractSpritesFromFile } from 'src/helpers/image-utils';
 
 /**
@@ -30,6 +32,8 @@ export function useExtractSprites() {
 
   const { status, setStatus, writeFiles } = useGeneratedFilesWriter(translate);
   const { codeGenerationType, isCodeGenerationTypeReadOnly, useZx0Compression, isZx0CompressionReadOnly } = useProjectTypeLock();
+  const { showAssetRequestError } = useAssetRequestErrors(translate, setStatus);
+  const { updateSprite, updateSpriteFrame, removeSpriteFrame } = useSpriteList(state.sprites);
   const spriteFlags = ref<number>(SpriteFlags.None);
 
   // ─── Load map ──────────────────────────────────────────────────────────────
@@ -76,31 +80,10 @@ export function useExtractSprites() {
       }
 
       state.source = path;
-      await extractFromCurrentImage();
     } catch (error) {
       console.error('Source image load failed:', error);
       setStatus('error', translate('errorSourceFileLoad'));
     }
-  };
-
-  /**
-   * Re-runs the bitmask extraction for the currently loaded source image.
-   * Used after `setSourceImage` swaps the file, and exposed for any future
-   * callers (e.g. tile-size changes that need a re-extract).
-   */
-  const extractFromCurrentImage = async (): Promise<void> => {
-    if (!currentImageFile.value) return;
-    await extractSpritesFromFile(
-      currentImageFile.value,
-      state.sprites.map((sprite) =>
-        sprite.frames.map((frame) => ({
-          x: frame.x,
-          y: frame.y,
-          width: sprite.width,
-          height: sprite.height,
-        }))
-      )
-    );
   };
 
   // ─── Sprite actions ────────────────────────────────────────────────────────
@@ -120,20 +103,6 @@ export function useExtractSprites() {
   /** Removes the sprite at the given index from the sprites list. */
   const removeSprite = (index: number) => state.sprites.splice(index, 1);
 
-  /** Applies the fields edited in the sprite editor to the sprite at the given index. */
-  const updateSprite = (spriteIndex: number, changes: SpriteChanges) => {
-    const sprite = state.sprites[spriteIndex];
-    if (!sprite) return;
-    Object.assign(sprite, changes);
-  };
-
-  /** Applies the coordinates edited in the sprite editor to one frame. */
-  const updateSpriteFrame = (spriteIndex: number, frameIndex: number, changes: SpriteFrameChanges) => {
-    const frame = state.sprites[spriteIndex]?.frames[frameIndex];
-    if (!frame) return;
-    Object.assign(frame, changes);
-  };
-
   /** Appends a new default frame to the sprite at the given index. */
   const addSpriteFrame = (spriteIndex: number) => {
     const sprite = state.sprites[spriteIndex];
@@ -141,12 +110,49 @@ export function useExtractSprites() {
     sprite.frames.push({ x: 0, y: 0 });
   };
 
-  /** Removes the frame at frameIndex from the sprite at spriteIndex. */
-  const removeSpriteFrame = (spriteIndex: number, frameIndex: number) => {
-    const sprite = state.sprites[spriteIndex];
-    if (!sprite) return;
-    sprite.frames.splice(frameIndex, 1);
-  };
+  // ─── Derived state ─────────────────────────────────────────────────────────
+
+  /** Regions of the source image to cut, one per frame. */
+  const frameRegions = computed(() =>
+    state.sprites.map((sprite) => sprite.frames.map((frame) => ({ x: frame.x, y: frame.y, width: sprite.width, height: sprite.height })))
+  );
+
+  /** Pixels of every frame; `undefined` without an image and while they are being cut from it. */
+  const spriteBitmasks = shallowRef<boolean[][][]>();
+
+  watch([currentImageFile, frameRegions], async ([imageFile, regions], _previous, onCleanup) => {
+    let isReplaced = false;
+    onCleanup(() => {
+      isReplaced = true;
+    });
+
+    spriteBitmasks.value = undefined;
+    if (!imageFile) return;
+
+    try {
+      const bitmasks = await extractSpritesFromFile(imageFile, regions);
+      if (!isReplaced) spriteBitmasks.value = bitmasks;
+    } catch (error) {
+      if (isReplaced) return;
+      console.error('Sprite extraction failed:', error);
+      setStatus('error', translate('errorSourceFileLoad'));
+    }
+  });
+
+  const generatorParameters = computed(() => ({
+    name: currentImageFile.value?.name.replace(/\.[^.]+$/, '') ?? '',
+    sprites: state.sprites,
+    spriteFlags: spriteFlags.value,
+    compressed: useZx0Compression.value,
+  }));
+
+  const memoryUsage = computed(() => calculateSpritesMemoryUsage(generatorParameters.value));
+
+  const compressedByteCount = useCompressedByteCount(() =>
+    useZx0Compression.value && spriteBitmasks.value
+      ? buildSpritesData({ ...generatorParameters.value, spriteBitmasks: spriteBitmasks.value })
+      : undefined
+  );
 
   // ─── Create map ────────────────────────────────────────────────────────────
 
@@ -160,29 +166,10 @@ export function useExtractSprites() {
       return;
     }
 
-    const fileNameWithoutExtension = currentImageFile.value.name.replace(/\.[^.]+$/, '');
-
     const generator = createSpritesCodeGenerator(codeGenerationType.value);
-    const spriteBitmasks = await extractSpritesFromFile(
-      currentImageFile.value,
-      state.sprites.map((sprite) =>
-        sprite.frames.map((frame) => ({
-          x: frame.x,
-          y: frame.y,
-          width: sprite.width,
-          height: sprite.height,
-        }))
-      )
-    );
-    const codeFiles: FileEntry[] = generator.generate({
-      name: fileNameWithoutExtension,
-      sprites: state.sprites,
-      spriteFlags: spriteFlags.value,
-      spriteBitmasks,
-      compressed: useZx0Compression.value,
-    });
-
-    writeFiles(codeFiles);
+    // Cut again instead of reading `spriteBitmasks`: it may still be pending after the last edit.
+    const currentSpriteBitmasks = await extractSpritesFromFile(currentImageFile.value, frameRegions.value);
+    writeFiles(generator.generate({ ...generatorParameters.value, spriteBitmasks: currentSpriteBitmasks }));
   };
 
   // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -190,16 +177,6 @@ export function useExtractSprites() {
   onMounted(() => {
     if (!state.sprites.length) addSprite();
   });
-
-  /** Shows a failed asset request in the status banner: a timeout or cancellation names the asset path. */
-  const showAssetRequestError = (error: unknown) => {
-    if (error instanceof DomainError) {
-      setStatus('error', translate(error.key, { path: String(error.args[0] ?? '') }));
-      return;
-    }
-    console.error('Asset request failed:', error);
-    setStatus('error', translate('errorSourceFileLoad'));
-  };
 
   return {
     state,
@@ -210,6 +187,8 @@ export function useExtractSprites() {
     isZx0CompressionReadOnly,
     spriteFlags,
     currentImageFile,
+    memoryUsage,
+    compressedByteCount,
     translate,
     setSourceImage,
     showAssetRequestError,

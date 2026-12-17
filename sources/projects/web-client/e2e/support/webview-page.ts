@@ -80,3 +80,10 @@ export async function loadWorkspaceAsset(page: Page, assetPath: string, content:
     contentBase64: content.toString('base64'),
   });
 }
+
+/** Size in bytes of the compressed `.bin` file among the last files the page sent to the extension. */
+export async function sentBinaryByteCount(page: Page): Promise<number> {
+  const { codeFiles } = await waitForSentMessage(page, 'writeFilesFromWebview');
+  const binaryFile = codeFiles.find((file) => file.fileType === 'binary');
+  return Buffer.from(binaryFile?.content ?? '', 'base64').length;
+}

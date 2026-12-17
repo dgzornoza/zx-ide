@@ -12,6 +12,7 @@ import { defineComponent, h } from 'vue';
 
 import { DomainError } from 'src/domain/domain-error';
 import { convertZxpFileToImageFile, extractSpritesFromFile } from 'src/helpers/image-utils';
+import { compress } from 'src/helpers/zx0-compress';
 
 vi.mock('src/helpers/image-utils', async (importOriginal) => {
   const actual = await importOriginal<typeof import('src/helpers/image-utils')>();
@@ -30,6 +31,9 @@ const mockedConvertZxpFileToImageFile = vi.mocked(convertZxpFileToImageFile);
 
 interface SpritesApi {
   state: { source: string; sprites: unknown[] };
+  memoryUsage: { value: { spriteCount: number; frameCount: number; spriteBytes: number; totalBytes: number } };
+  compressedByteCount: { value: number | undefined };
+  updateSprite(spriteIndex: number, changes: { width?: number; height?: number }): void;
   currentImageFile: { value: File | undefined };
   setSourceImage(path: string, bytes: Uint8Array): Promise<void>;
   setMapFile(file: File): Promise<void>;
@@ -124,6 +128,50 @@ describe('useExtractSprites', () => {
     expect(api.state.sprites).toEqual(beforeSwitch);
     expect(api.state.source).toBe('second.png');
     expect(before).toEqual(afterFirst);
+  });
+
+  it('reports the memory of the sprites', async () => {
+    const { api } = setupHarness();
+
+    await api.setSourceImage('player.png', new Uint8Array([0x01]));
+    api.updateSprite(0, { width: 16, height: 16 });
+
+    expect(api.memoryUsage.value).toEqual({ spriteCount: 1, frameCount: 1, spriteBytes: 32, totalBytes: 32 });
+  });
+
+  it('measures the compressed size of the pixels cut from the image', async () => {
+    const { api } = setupHarness();
+    mockedExtractSpritesFromFile.mockResolvedValue([[new Array(64).fill(true)]]);
+
+    await api.setSourceImage('player.png', new Uint8Array([0x01]));
+
+    await vi.waitFor(() => expect(api.compressedByteCount.value).toBe(compress(new Uint8Array(8).fill(0xff)).data.length));
+  });
+
+  it('cuts the sprites again when their size changes and ignores the cut it replaces', async () => {
+    const { api } = setupHarness();
+    const bitmaskFromReplacedCut = Array.from({ length: 128 }, (_, pixelIndex) => pixelIndex % 3 === 0);
+    let finishFirstCut!: (bitmasks: boolean[][][]) => void;
+    mockedExtractSpritesFromFile.mockReturnValueOnce(new Promise((resolve) => (finishFirstCut = resolve)));
+    mockedExtractSpritesFromFile.mockResolvedValue([[new Array(128).fill(true)]]);
+    await api.setSourceImage('player.png', new Uint8Array([0x01]));
+
+    api.updateSprite(0, { height: 16 });
+    const expectedByteCount = compress(new Uint8Array(16).fill(0xff)).data.length;
+    await vi.waitFor(() => expect(api.compressedByteCount.value).toBe(expectedByteCount));
+    finishFirstCut([[bitmaskFromReplacedCut]]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(api.compressedByteCount.value).toBe(expectedByteCount);
+  });
+
+  it('shows the source load error when the sprites cannot be cut from the image', async () => {
+    const { api } = setupHarness();
+    mockedExtractSpritesFromFile.mockRejectedValue(new Error('decode failure'));
+
+    await api.setSourceImage('player.png', new Uint8Array([0x01]));
+
+    await vi.waitFor(() => expect(api.status.value).toEqual({ type: 'error', text: i18n.global.t('extract-sprites.errorSourceFileLoad') }));
   });
 
   it('restores the sprites of a valid .cfg file', async () => {

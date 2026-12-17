@@ -1,4 +1,3 @@
-import { buildSpritesBinary } from 'src/helpers/binary-builder-utils';
 import { bytesToBase64 } from 'src/helpers/binary-utils';
 import { toCodeIdentifier, toMacroGuard } from 'src/helpers/string-utils';
 import { compress as compressZx0 } from 'src/helpers/zx0-compress';
@@ -6,11 +5,13 @@ import { buildDataSizeComment } from 'src/domain/code-generation/code-formatting
 import { CodeGeneratorStrategy, GeneratedFile } from 'src/domain/code-generation/code-generator-strategy';
 import {
   buildMapFile,
+  buildSpritesData,
+  calculateSpritesMemoryUsage,
   calculateSpritesDataByteCount,
   generateSpriteAsmBody,
+  readSpriteOptions,
   SpritesCodeGeneratorParameters,
 } from 'src/domain/code-generation/sprites/sprites-code-generation';
-import { SpriteFlags } from 'src/shared/models/spriteDefinition';
 
 /**
  * Generates sprites for Z88DK C language.
@@ -52,25 +53,8 @@ export class CSpritesCodeGeneratorStrategy implements CodeGeneratorStrategy<Spri
   }
 
   private generateCompressed(parameters: SpritesCodeGeneratorParameters): GeneratedFile[] {
-    const hasPadding = (parameters.spriteFlags & SpriteFlags.Sp1Padding) !== 0;
-    const useMask = (parameters.spriteFlags & SpriteFlags.UseMask) !== 0;
-
-    const rawBytes = buildSpritesBinary({
-      sprites: parameters.sprites.map((sprite) => ({
-        width: sprite.width,
-        height: sprite.height,
-        frames: sprite.frames.map((frame) => ({ x: frame.x, y: frame.y })),
-      })),
-      spriteBitmasks: parameters.spriteBitmasks,
-      hasPadding,
-      useMask,
-    });
-
-    const compressedBytes = compressZx0(rawBytes).data;
-
-    const totalSize = calculateSpritesDataByteCount(parameters, hasPadding, useMask);
-    const spriteCount = parameters.sprites.length;
-    const frameCount = parameters.sprites.reduce((sum, sprite) => sum + sprite.frames.length, 0);
+    const compressedBytes = compressZx0(buildSpritesData(parameters)).data;
+    const { spriteCount, frameCount, totalBytes: totalSize } = calculateSpritesMemoryUsage(parameters);
 
     return [
       buildMapFile(parameters),
@@ -186,8 +170,7 @@ export class CSpritesCodeGeneratorStrategy implements CodeGeneratorStrategy<Spri
 
   private generatePlainAsmFile(parameters: SpritesCodeGeneratorParameters): string {
     const id = toCodeIdentifier(parameters.name);
-    const hasPadding = (parameters.spriteFlags & SpriteFlags.Sp1Padding) !== 0;
-    const useMask = (parameters.spriteFlags & SpriteFlags.UseMask) !== 0;
+    const { hasPadding, useMask } = readSpriteOptions(parameters.spriteFlags);
     const dataByteCount = calculateSpritesDataByteCount(parameters, hasPadding, useMask);
     const dataSizeComment = buildDataSizeComment(dataByteCount);
 

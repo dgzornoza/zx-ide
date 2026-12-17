@@ -1,4 +1,5 @@
 import type { GeneratedFile } from 'src/domain/code-generation/code-generator-strategy';
+import { buildTilesBinary } from 'src/helpers/binary-builder-utils';
 import { TilesMapModel, TilesModel } from 'src/shared/models/tilesDefinition';
 
 /** Parameters for tile code-generation strategies. */
@@ -57,6 +58,31 @@ export function calculateTilesBitmapByteCount(parameters: TilesCodeGeneratorPara
 export function calculateTilesAttributeByteCount(parameters: TilesCodeGeneratorParameters, includedIndices: number[]): number {
   const hasAttributes = Boolean(parameters.tiles.attributes && parameters.tiles.attributes.length > 0);
   return hasAttributes ? includedIndices.length : 0;
+}
+
+/** Uncompressed memory footprint of the included tiles. */
+export interface TilesMemoryUsage {
+  tileCount: number;
+  bitmapBytes: number;
+  attributeBytes: number;
+  totalBytes: number;
+}
+
+/** Returns the memory footprint of the included tiles: the same figures the generated files report. */
+export function calculateTilesMemoryUsage(parameters: TilesCodeGeneratorParameters): TilesMemoryUsage {
+  const includedIndices = getIncludedTileIndices(parameters);
+  return {
+    tileCount: includedIndices.length,
+    bitmapBytes: calculateTilesBitmapByteCount(parameters, includedIndices),
+    attributeBytes: calculateTilesAttributeByteCount(parameters, includedIndices),
+    totalBytes: calculateTilesDataByteCount(parameters, includedIndices),
+  };
+}
+
+/** Builds the bytes of the included tiles: every bitmap, then every attribute. ZX0 compression takes them as input. */
+export function buildTilesData(parameters: TilesCodeGeneratorParameters): Uint8Array {
+  const { inkBitmaps, tileWidth, tileHeight, attributes } = parameters.tiles;
+  return buildTilesBinary({ inkBitmaps, tileWidth, tileHeight, attributes, includedIndices: getIncludedTileIndices(parameters) });
 }
 
 /** Creates the `.cfg` {@link GeneratedFile} entry. */
