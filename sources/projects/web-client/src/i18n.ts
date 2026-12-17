@@ -1,3 +1,4 @@
+import { withPlaceholders } from 'src/helpers/i18n-messages';
 import { createI18n } from 'vue-i18n';
 
 const messages = {
@@ -135,6 +136,7 @@ const messages = {
       create: 'Create',
       statusSent: 'Files saved to your workspace.',
       errorNoTiles: 'Please add at least one tile before creating code.',
+      errorDimensionMismatch: 'Tile dimensions do not match the first tile.',
       errorInvalidCharacters: 'Only 0 and 1 are allowed. Remove any spaces or other characters.',
       errorUnequalRowLengths: 'All rows must have the same length.',
       errorVsCodeRequired:
@@ -373,6 +375,7 @@ const messages = {
       create: 'Crear',
       statusSent: 'Archivos guardados en tu workspace.',
       errorNoTiles: 'Añade al menos un tile antes de generar código.',
+      errorDimensionMismatch: 'Las dimensiones del tile no coinciden con las del primer tile.',
       errorInvalidCharacters: 'Solo se permiten 0 y 1. Elimina espacios u otros caracteres.',
       errorUnequalRowLengths: 'Todas las filas deben tener la misma longitud.',
       errorVsCodeRequired:
@@ -502,5 +505,5 @@ export const i18n = createI18n({
   legacy: false,
   locale: getInitialLocale(),
   fallbackLocale: 'en',
-  messages,
+  messages: withPlaceholders(messages),
 });

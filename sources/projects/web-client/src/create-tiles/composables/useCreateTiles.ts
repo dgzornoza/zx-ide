@@ -22,7 +22,7 @@ export function useCreateTiles() {
     },
   });
 
-  const { status, setStatus, writeFiles } = useGeneratedFilesWriter(translate);
+  const { status, setStatus, clearStatus, writeFiles } = useGeneratedFilesWriter(translate);
   const { codeGenerationType, isCodeGenerationTypeReadOnly, useZx0Compression, isZx0CompressionReadOnly } = useProjectTypeLock();
   const binaryText = ref('');
   const outputName = ref('tiles');
@@ -46,13 +46,18 @@ export function useCreateTiles() {
     useZx0Compression.value && state.tiles.previews.length > 0 ? buildTilesData(generatorParameters.value) : undefined
   );
 
+  /** Adds a tile to the collection. The first one sets the size; a tile of another size is rejected. */
   function addTile(inkBitmap: boolean[], width: number, height: number, preview: string) {
-    if (state.tiles.tileWidth === 0) {
+    if (state.tiles.previews.length === 0) {
       state.tiles.tileWidth = width;
       state.tiles.tileHeight = height;
+    } else if (state.tiles.tileWidth !== width || state.tiles.tileHeight !== height) {
+      setStatus('error', translate('errorDimensionMismatch'));
+      return;
     }
     state.tiles.previews.push(preview);
     state.tiles.inkBitmaps.push(inkBitmap);
+    clearStatus();
   }
 
   function removeTile(index: number) {

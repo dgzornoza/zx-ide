@@ -79,7 +79,7 @@ Send generated files only through `useGeneratedFilesWriter(tp)` (`src/shared/com
 ## Internationalization
 
 - All user-facing text uses `vue-i18n`, configured in `src/i18n.ts`. Supported locales: `en`, `es`. The extension passes the editor locale via `window.__WEBVIEW_LOCALE__`.
-- Use the runtime-only build of `vue-i18n` (aliased in `vite.config.ts`): the VS Code webview CSP forbids `unsafe-eval`, so messages must be plain strings with simple `{placeholder}` substitutions.
+- Use the runtime-only build of `vue-i18n` (aliased in `vite.config.ts`): the VS Code webview CSP forbids `unsafe-eval`, so messages must be plain strings with simple `{placeholder}` substitutions. The runtime build does not interpolate them by itself: `withPlaceholders` (`src/helpers/i18n-messages.ts`) turns those texts into message functions when `src/i18n.ts` creates the instance. No other message syntax (plurals, linked messages) works.
 - Translation keys are namespaced by page (for example `extract-tiles.sourceLabel`). Use `createTranslationPrefixFn()` from `src/helpers/vue-utils.ts` to avoid repeating the prefix.
 - Every new key is added to both `en` and `es`.
 

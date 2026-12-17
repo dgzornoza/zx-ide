@@ -67,4 +67,16 @@ test.describe('create-tiles', () => {
     await expect(projectSection).toContainText('ASM');
     await expect(projectSection).not.toContainText('ZX0');
   });
+
+  test('rejects a tile whose size differs from the first one', async ({ page }) => {
+    await openWebviewPage(page, 'create-tiles');
+    await page.getByLabel('Binary matrix').fill(crossTile);
+    await page.getByRole('button', { name: 'Add tile' }).click();
+
+    await page.getByLabel('Binary matrix').fill('1010\n0101');
+    await page.getByRole('button', { name: 'Add tile' }).click();
+
+    await expect(page.getByRole('status')).toHaveText('Tile dimensions do not match the first tile.');
+    await expect(page.getByTestId('total-tiles')).toHaveText('1');
+  });
 });

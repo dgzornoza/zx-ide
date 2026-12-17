@@ -29,4 +29,34 @@ describe('useCreateTiles', () => {
     api.removeTile(0);
     expect(api.memoryUsage.value).toEqual({ tileCount: 1, bitmapBytes: 8, attributeBytes: 0, totalBytes: 8 });
   });
+
+  it('rejects a tile whose size differs from the first one and keeps the collection', () => {
+    const api = setupHarness();
+    api.addTile(new Array(64).fill(true), 8, 8, '');
+
+    api.addTile(new Array(128).fill(true), 16, 8, '');
+
+    expect(api.memoryUsage.value.tileCount).toBe(1);
+    expect(api.status.value).toEqual({ type: 'error', text: i18n.global.t('create-tiles.errorDimensionMismatch') });
+  });
+
+  it('clears the error when a tile of the right size is added', () => {
+    const api = setupHarness();
+    api.addTile(new Array(64).fill(true), 8, 8, '');
+    api.addTile(new Array(128).fill(true), 16, 8, '');
+
+    api.addTile(new Array(64).fill(false), 8, 8, '');
+
+    expect(api.status.value).toBeUndefined();
+  });
+
+  it('accepts another size once the collection is empty again', () => {
+    const api = setupHarness();
+    api.addTile(new Array(64).fill(true), 8, 8, '');
+    api.removeTile(0);
+
+    api.addTile(new Array(128).fill(true), 16, 8, '');
+
+    expect(api.memoryUsage.value).toEqual({ tileCount: 1, bitmapBytes: 16, attributeBytes: 0, totalBytes: 16 });
+  });
 });

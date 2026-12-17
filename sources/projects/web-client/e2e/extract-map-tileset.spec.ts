@@ -49,4 +49,14 @@ test.describe('extract-map-tileset', () => {
     await sendToWebview(page, { messageType: 'writeFilesResultFromExtension', success: true });
     await expect(page.getByRole('status')).toHaveText('Files saved to your workspace.');
   });
+
+  test('names the missing field of an incomplete map', async ({ page }) => {
+    await openWebviewPage(page, 'extract-map-tileset');
+
+    await page
+      .getByLabel('Map file (.json)')
+      .setInputFiles({ name: 'map.json', mimeType: 'application/json', buffer: Buffer.from('{ "exporterVersion": "1.0.0" }') });
+
+    await expect(page.getByText('Missing or invalid required field: tileset.')).toBeVisible();
+  });
 });

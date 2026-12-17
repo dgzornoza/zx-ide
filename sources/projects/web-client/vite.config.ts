@@ -37,8 +37,9 @@ export default defineConfig({
       // includes the message compiler, which calls `new Function()` to evaluate
       // compiled locale messages — that violates the strict CSP that VS Code
       // applies to webviews (`unsafe-eval` is not allowed). The runtime build
-      // has no compiler, so messages must be plain strings (we only use
-      // simple `{placeholder}` substitutions, which the runtime supports).
+      // has no compiler, so messages must be plain strings. It does not
+      // interpolate either: `withPlaceholders` (src/helpers/i18n-messages.ts)
+      // handles simple `{placeholder}` substitutions.
       // See https://vue-i18n.intlify.dev/guide/extra/dist
       'vue-i18n': path.resolve(__dirname, 'node_modules/vue-i18n/dist/vue-i18n.runtime.esm-bundler.js'),
     },
