@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "amodio.tsl-problem-matcher",
+    "dbaeumer.vscode-eslint",
+    "editorconfig.editorconfig",
+    "esbenp.prettier-vscode",
+    "ms-playwright.playwright",
+    "ms-vscode-remote.remote-containers",
+    "vitest.explorer",
+    "vue.volar"
+  ]
+}

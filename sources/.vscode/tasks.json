@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "web-client: build",
+      "type": "shell",
+      "command": "pnpm build:web",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent"
+      }
+    },
+    {
+      "label": "cli: build",
+      "type": "shell",
+      "command": "pnpm build:cli",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent"
+      }
+    },
+    {
+      // Runs webpack directly instead of the "watch" script: that script also builds the CLI, and its
+      // "compiled successfully" output would make the problem matcher launch before the extension is built.
+      "label": "extension: watch",
+      "type": "shell",
+      "command": "pnpm --filter zxide exec webpack --watch",
+      "dependsOn": ["web-client: build", "cli: build"],
+      "problemMatcher": "$ts-webpack-watch",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "silent"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}

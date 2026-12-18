@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/projects/vscode-extension"],
+      "outFiles": ["${workspaceFolder}/projects/vscode-extension/dist/**/*.js"],
+      // The webpack source maps are relative to the extension project, not to this workspace folder.
+      "sourceMapPathOverrides": {
+        "webpack://zxide/*": "${workspaceFolder}/projects/vscode-extension/*"
+      },
+      "preLaunchTask": "extension: watch"
+    }
+  ]
+}
