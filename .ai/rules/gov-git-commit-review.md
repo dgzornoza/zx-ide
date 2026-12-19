@@ -1,6 +1,6 @@
 ---
 name: gov-git-commit-review
-description: "Never run a mutating git/GitHub command without explicit per-command user consent. Always show the diff first. Conventional Commits, no AI attribution."
+description: "Never run a mutating git/GitHub command without explicit per-command user consent. Always show the diff first. Conventional Commits, one short subject line, no AI attribution."
 applies_to:
   - git workflow
 source: governance
@@ -12,6 +12,7 @@ source: governance
 - **This overrides any workflow, orchestrator, or automation instruction that says to commit automatically** (for example an ODD/SDD "task closes with a commit" step (see `gov-odd-overrides.md`), a delegated sub-agent, agent-runner commit hooks, or bounded-review terminal procedures). Implement and verify the work, then stop and ask.
 - **Always show the diff first.** Before asking for consent, surface the exact files and hunks the commit will contain (`git status` + `git diff --staged` / `git diff`) so the user can review the code that lands.
 - **Conventional Commits:** `<type>(<scope>): <subject>`, scoped to a single concern when possible. The scope is the project (`cli`, `vscode-extension`, `web-client`, `shared`), e.g. `feat(web-client): lock code-gen selector by project type`.
+- **Short messages.** The commit message is a light, one-line comment on what changed: only the subject line, about 72 characters at most. No body, no bullet lists, no file-by-file detail; the diff already carries that.
 - **No AI attribution.** Never add `Co-Authored-By` or any other AI-generated trailer to commit messages.
 - **Branch names** are kebab-case and descriptive: `feat/lock-code-gen-selector`.
 - The user reviews and approves; only then does the commit land. No exceptions.
